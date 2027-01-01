@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>ROTORLE — WWII Daily Cipher</title>
   <meta
     name="description"
@@ -12,10 +12,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600;700&family=Oswald:wght@600;700&display=swap"
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600;700&family=Oswald:wght@600;700&family=Special+Elite&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./styles.css?v=3" />
 </head>
 <body>
   <header class="app-header">
@@ -58,6 +58,16 @@
     </div>
   </header>
 
+  <section class="page-info intro dossier" aria-labelledby="intro-title">
+    <details id="intro-details" open>
+      <summary><h2 id="intro-title">Crack today's cipher</h2></summary>
+      <p>ROTORLE is a daily word puzzle with a WWII signals-room twist, inspired by Wordle. You have six transmissions to decode the intercepted word and dial in the rotor offset (<strong>R+1</strong> to <strong>R+25</strong>). Any five-letter probe is allowed; green, amber and slate tiles score your plaintext letters. Play steady in <strong>Fixed</strong> mode, or try <strong>Drift</strong>, where the rotor advances after each guess.</p>
+    </details>
+  </section>
+  <script>
+    if (window.matchMedia("(max-width: 600px)").matches) document.getElementById("intro-details").open = false;
+  </script>
+
   <main class="app-workspace">
     <div class="play-col">
       <section class="telemetry" aria-label="Rotor telemetry">
@@ -69,8 +79,8 @@
           <div class="rotor-cluster" aria-live="polite">
             <div class="rotor-drums" aria-hidden="true">
               <span id="drum-1" class="drum">I</span>
-              <span id="drum-2" class="drum">0</span>
-              <span id="drum-3" class="drum active">1</span>
+              <span id="drum-2" class="drum">?</span>
+              <span id="drum-3" class="drum active">?</span>
             </div>
             <span id="rotor-readout" class="rotor-readout">R+?</span>
           </div>
@@ -79,7 +89,7 @@
         <div class="telemetry-actions">
           <div class="intercept-group">
             <span class="intercept-label">Intercept</span>
-            <div id="intercept-slots" class="intercept-slots" aria-label="Enciphered target intercept cribs"></div>
+            <div id="intercept-slots" class="intercept-slots" aria-label="Enciphered target word"></div>
           </div>
           <div class="telemetry-btns">
             <label class="rotor-guess-wrap" for="rotor-guess">
@@ -120,7 +130,7 @@
           <span id="cipher-pair-readout" class="cipher-pair-readout">R+?</span>
         </div>
         <div id="cipher-grid" class="cipher-grid" role="group" aria-label="Alphabet mapping plain letters to shifted lamp letters"></div>
-        <div class="intel-note">Top: guessed/plain letter · Bottom: revealed lamp shift</div>
+        <div class="intel-note">Top: A–Z · Bottom: revealed only after guessing that letter</div>
       </section>
 
       <section id="plugboard-panel" class="intel-card plug-card" aria-label="Plugboard hints">
@@ -136,7 +146,58 @@
     </aside>
   </main>
 
-  <!-- How to Play Modal -->
+  <section class="page-info faq" aria-labelledby="faq-title">
+    <h2 id="faq-title">FAQs</h2>
+    <details>
+      <summary>How do I play?</summary>
+      <p>Pick a rotor guess (<strong>R+1</strong> to <strong>R+25</strong>), type any five-letter probe, and press Enter. Green means the right letter in the right spot, amber means the letter is in the word elsewhere, and slate means it isn't there. You must match both the word and the rotor in six guesses.</p>
+    </details>
+    <details>
+      <summary>Do my guesses have to be dictionary words?</summary>
+      <p>No. Any five letters (A–Z) are accepted, so you can run diagnostic probes to test letters and shifts.</p>
+    </details>
+    <details>
+      <summary>What are the lit letters under my tiles?</summary>
+      <p>That's the lampboard preview using your currently selected rotor offset. A letter never shifts to itself, and tile colors always judge the plaintext letters you typed.</p>
+    </details>
+    <details>
+      <summary>Why are the bottom letters in Alphabet &amp; Rotor hidden?</summary>
+      <p>Each letter's shifted lamp output stays masked (<code>·</code>) until you guess that letter, preventing you from reading the cipher straight off the chart.</p>
+    </details>
+    <details>
+      <summary>What's the difference between Fixed and Drift?</summary>
+      <p>In Fixed, the rotor stays locked all day. In Drift, it advances by one after each guess. Each mode has its own daily puzzle and statistics.</p>
+    </details>
+    <details>
+      <summary>What is a Crib?</summary>
+      <p>A hint that locks in up to two intercept slots and adds a crib plug to the Plugboard Hints log.</p>
+    </details>
+    <details>
+      <summary>What are the Plugboard Hints?</summary>
+      <p>A running log of what you've learned: each letter, its position, its guessed rotor &amp; lamp letter, and whether it scored. <strong>Hits</strong> shows useful clues, and <strong>All</strong> includes misses.</p>
+    </details>
+    <details>
+      <summary>When is the next puzzle?</summary>
+      <p>At midnight, your local time.</p>
+    </details>
+    <details>
+      <summary>Can I play more than once a day?</summary>
+      <p>Yes. Finish a daily puzzle and choose <strong>Practice Skirmish</strong>. Practice games don't count toward your stats.</p>
+    </details>
+    <details>
+      <summary>How do I share my result?</summary>
+      <p>Press <strong>Copy Share Card</strong>. It copies your score, mode, rotor match status, crib use, and colored grid without spoiling the word.</p>
+    </details>
+    <details>
+      <summary>Where are my stats saved?</summary>
+      <p>In your browser on this device. Clearing site data erases them.</p>
+    </details>
+    <details>
+      <summary>Is ROTORLE connected to The New York Times?</summary>
+      <p>No. It's an independent game inspired by Wordle and isn't affiliated with or endorsed by The New York Times.</p>
+    </details>
+  </section>
+
   <div id="modal-help" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="help-title" hidden>
     <div class="modal">
       <div class="modal-head">
@@ -144,7 +205,7 @@
         <button class="icon-btn" type="button" data-close="modal-help" aria-label="Close briefing">✕</button>
       </div>
       <div class="modal-body">
-        <p>Crack the 5-letter target word in <strong>6 transmissions</strong>. Tile colors match classic Wordle feedback:</p>
+        <p>Crack the 5-letter target word <strong>and</strong> the rotor offset in <strong>6 transmissions</strong>. Any 5-letter A–Z probe is allowed.</p>
         <div class="example-row">
           <span class="mini-tile G">R</span>
           <span><strong>Green</strong> — correct letter, correct position.</span>
@@ -159,16 +220,13 @@
         </div>
         <div class="example-row">
           <span class="mini-tile bulb-ex">T</span>
-          <span><strong>Lampboard</strong> — each guess lights up enciphered by the active rotor offset <strong>R+N</strong>. No letter ever maps to itself.</span>
+          <span><strong>Lampboard</strong> — previews each guess shifted by your selected <strong>R+N</strong> rotor offset.</span>
         </div>
-        <p><strong>Alphabet &amp; Plugboard Hints:</strong> The live <strong>A–Z</strong> reference updates as the rotor steps and reflects each letter's guess color. Every guess patches color-coded <strong>hint plugs</strong> showing the guessed letter, its rotor &amp; lamp output, its position, and whether it is the correct position, wrong position, or absent.</p>
-        <p><strong>FIXED vs. DRIFT:</strong> In <strong>FIXED</strong> mode, the rotor stays locked all day. In <strong>DRIFT</strong> mode, the rotor advances <strong>+1</strong> after every valid guess.</p>
-        <p><strong>Intercept Crib:</strong> Stuck? Press <strong>Crib</strong> to intercept up to 2 enciphered target letters (also added to the plugboard).</p>
+        <p><strong>FIXED vs. DRIFT:</strong> Fixed locks the rotor all day; Drift steps it <strong>+1</strong> after each guess.</p>
       </div>
     </div>
   </div>
 
-  <!-- Stats Modal -->
   <div id="modal-stats" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="stats-title" hidden>
     <div class="modal">
       <div class="modal-head">
@@ -190,7 +248,7 @@
     </div>
   </div>
 
-  <script src="./words.js"></script>
-  <script src="./app.js"></script>
+  <script src="./words.js?v=3"></script>
+  <script src="./app.js?v=3"></script>
 </body>
 </html>
