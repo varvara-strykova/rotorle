@@ -18,7 +18,6 @@
   function storageGet(key) {
     try { return window.localStorage.getItem(key); } catch { return null; }
   }
-
   function storageSet(key, value) {
     try { window.localStorage.setItem(key, value); } catch {}
   }
@@ -63,7 +62,6 @@
   function dailyConfig(seedKey) {
     const rand = mulberry32(xmur3(seedKey)());
     const secret = WORDS[Math.floor(rand() * WORDS.length)];
-    // 1..25 so no letter ever maps to itself
     const baseShift = Math.floor(rand() * MAX_ROTOR) + 1;
     const positions = [0, 1, 2, 3, 4];
     for (let i = positions.length - 1; i > 0; i--) {
@@ -146,6 +144,13 @@
         gain.gain.setValueAtTime(0.05, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
         osc.start(now); osc.stop(now + 0.045);
+      } else if (type === "crib") {
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(780, now + 0.11);
+        gain.gain.setValueAtTime(0.05, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+        osc.start(now); osc.stop(now + 0.17);
       } else if (type === "win") {
         osc.type = "sine";
         osc.frequency.setValueAtTime(440, now);
@@ -157,7 +162,7 @@
       } else {
         osc.type = "square";
         osc.frequency.setValueAtTime(150, now);
-        gain.gain.setValueAtTime(0.04, now);
+        gain.gain.setValueAtTime(0.045, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
         osc.start(now); osc.stop(now + 0.11);
       }
@@ -242,7 +247,6 @@
 
   dateSubEl.textContent = `#${PUZZLE_NUM} · ${TODAY} · DAILY CIPHER`;
 
-  // Populate rotor guess dropdown (R+1 .. R+25)
   rotorGuessEl.innerHTML = Array.from({ length: MAX_ROTOR }, (_, i) => {
     const n = i + 1;
     return `<option value="${n}">R+${n}</option>`;
@@ -286,26 +290,16 @@
     return rotorOffsetForTurn(baseShift, turn, mode === "drift");
   }
 
-  function getRevealedCodedSet() {
-    const offset = gameOver ? finalOffset() : activeOffset();
-    const codedWord = encipher(secret, offset);
-    const revealed = new Set();
-
+  function getGuessedLettersSet() {
+    const guessed = new Set();
     if (gameOver) {
-      for (const ch of codedWord) revealed.add(ch);
-      return revealed;
-    }
-    for (const pos of cribs) {
-      revealed.add(codedWord[pos]);
+      for (const ch of ALPHABET) guessed.add(ch);
+      return guessed;
     }
     for (const att of attempts) {
-      for (let i = 0; i < 5; i++) {
-        if (att.grades[i] === "G" || att.grades[i] === "Y") {
-          revealed.add(encipher(secret[i], offset));
-        }
-      }
+      for (const ch of att.guess) guessed.add(ch);
     }
-    return revealed;
+    return guessed;
   }
 
   function updateSoundUI() {
@@ -322,7 +316,6 @@
 
     const offset = gameOver ? finalOffset() : activeOffset();
     const codedWord = encipher(secret, offset);
-    const revealedCoded = getRevealedCodedSet();
 
     drum1El.textContent = mode === "drift" ? "II" : "I";
     drum2El.textContent = "?";
@@ -334,17 +327,16 @@
       lastRotorTick = false;
     }
 
-    rotorEl.textContent = gameOver ? `R+${offset}` : `R+?`;
+    rotorEl.textContent = gameOver ? `R+${offset}` : "R+?";
     rotorGuessEl.value = String(rotorGuess);
     rotorGuessEl.disabled = gameOver;
 
     interceptEl.innerHTML = "";
     for (let i = 0; i < 5; i++) {
-      const ch = codedWord[i];
       const slot = document.createElement("span");
       slot.className = "intercept-slot lit";
-      slot.textContent = ch;
-      slot.title = revealedCoded.has(ch) ? `Unlocked coded letter ${ch}` : `Coded target letter ${ch}`;
+      slot.textContent = codedWord[i];
+      slot.title = `Coded target letter ${codedWord[i]}`;
       interceptEl.appendChild(slot);
     }
 
@@ -354,7 +346,7 @@
 
     const lastAtt = attempts[attempts.length - 1];
     if (!lastAtt) {
-      rotorFeedbackEl.textContent = "Decode the Coded Word (any 5 letters) and pick the rotor offset.";
+      rotorFeedbackEl.textContent = "Decode the intercept word (any 5 letters) and guess the rotor offset.";
     } else if (lastAtt.rotor_delta === 0) {
       rotorFeedbackEl.textContent = `Rotor R+${lastAtt.rotor_guess} is EXACT.`;
     } else {
@@ -372,35 +364,37 @@
 
   function renderCipherStrip() {
     const offset = gameOver ? finalOffset() : activeOffset();
-    const codedSet = new Set(encipher(secret, offset));
-    const revealedCoded = getRevealedCodedSet();
+    const guessedLetters = getGuessedLettersSet();
 
     cipherPairEl.textContent = selectedPlain
-      ? `${selectedPlain} → ${shiftLetter(selectedPlain, offset)}`
-      : `R+?`;
+      ? (guessedLetters.has(selectedPlain)
+          ? `${selectedPlain} → ${shiftLetter(selectedPlain, offset)}`
+          : `${selectedPlain} → ?`)
+      : "R+?";
 
     cipherGridEl.innerHTML = "";
     for (const ch of ALPHABET) {
       const cell = document.createElement("button");
       cell.type = "button";
       const grade = keyGrades[ch] || "";
+      const isRevealed = guessedLetters.has(ch);
       const lamp = shiftLetter(ch, offset);
-      const maskedTarget = codedSet.has(lamp) && !revealedCoded.has(lamp);
 
       cell.className = "cipher-cell"
         + (grade ? ` ${grade}` : "")
         + (selectedPlain === ch ? " selected" : "")
-        + (maskedTarget ? " masked-target" : "");
-
-      const bottomText = maskedTarget ? "·" : lamp;
-      cell.innerHTML = `<span class="c-plain">${ch}</span><span class="c-lamp">${bottomText}</span>`;
-      cell.setAttribute("aria-label", `${ch}, ${maskedTarget ? "hidden target shift" : `shifts to ${lamp}`}${grade ? `, ${gradeLabel(grade)}` : ""}`);
+        + (isRevealed ? "" : " unknown-letter");
+      cell.innerHTML = `<span class="c-plain">${ch}</span><span class="c-lamp">${isRevealed ? lamp : "·"}</span>`;
+      cell.setAttribute(
+        "aria-label",
+        isRevealed
+          ? `${ch} shifts to ${lamp}${grade ? `, ${gradeLabel(grade)}` : ""}`
+          : `${ch}, unguessed letter`
+      );
       cell.addEventListener("click", () => {
         selectedPlain = selectedPlain === ch ? null : ch;
         playTone("key");
-        renderCipherStrip();
-        renderPlugboard();
-        renderBoard();
+        renderCipherStrip(); renderPlugboard(); renderBoard();
       });
       cipherGridEl.appendChild(cell);
     }
@@ -415,12 +409,7 @@
     for (const pos of cribs) {
       const lamp = codedWord[pos];
       plugs.push({
-        type: "C",
-        letter: lamp,
-        lamp,
-        rotor: "?",
-        pos: pos + 1,
-        turn: "CRIB",
+        type: "C", letter: lamp, lamp, rotor: "?", pos: pos + 1, turn: "CRIB",
         plainForHighlight: gameOver ? secret[pos] : null,
         status: "Intercept crib",
         meta: `Coded slot <strong>${pos + 1}</strong> · Lamp <strong>${lamp}</strong>`
@@ -436,14 +425,8 @@
         if (seen.has(key)) continue;
         seen.add(key);
         plugs.push({
-          type: grade,
-          letter: ch,
-          lamp,
-          rotor: att.rotor_guess,
-          pos: c + 1,
-          turn: `T${rIdx + 1}`,
-          plainForHighlight: ch,
-          status: gradeLabel(grade),
+          type: grade, letter: ch, lamp, rotor: att.rotor_guess, pos: c + 1, turn: `T${rIdx + 1}`,
+          plainForHighlight: ch, status: gradeLabel(grade),
           meta: `Guess R+<strong>${att.rotor_guess} → ${lamp}</strong> · Pos <strong>${c + 1}</strong>`
         });
       }
@@ -470,7 +453,9 @@
     if (!visible.length) {
       const empty = document.createElement("div");
       empty.className = "plug-empty";
-      empty.textContent = "Submit any 5-letter guess or reveal a crib to unlock coded letters and plugboard hints.";
+      empty.textContent = allPlugs.length
+        ? "No matching letter hits yet. Switch to All to inspect absent plugs."
+        : "Submit a guess or reveal a crib to patch hint plugs showing each letter, rotor, and position.";
       plugListEl.appendChild(empty);
       return;
     }
@@ -485,18 +470,13 @@
           `<span class="plug-pins"><span class="plug-pin"></span><span class="plug-pin"></span></span>` +
           `<span class="plug-letter">${p.letter}</span>` +
         `</span>` +
-        `<span class="plug-top">` +
-          `<span class="plug-status">${p.status}</span>` +
-          `<span class="plug-turn">${p.turn}</span>` +
-        `</span>` +
+        `<span class="plug-top"><span class="plug-status">${p.status}</span><span class="plug-turn">${p.turn}</span></span>` +
         `<span class="plug-meta">${p.meta}</span>`;
       if (p.plainForHighlight) {
         btn.addEventListener("click", () => {
           selectedPlain = selectedPlain === p.plainForHighlight ? null : p.plainForHighlight;
           playTone("key");
-          renderCipherStrip();
-          renderPlugboard();
-          renderBoard();
+          renderCipherStrip(); renderPlugboard(); renderBoard();
         });
       }
       plugListEl.appendChild(btn);
@@ -505,7 +485,6 @@
 
   function renderBoard() {
     boardEl.innerHTML = "";
-    const curOff = activeOffset();
 
     for (let r = 0; r < MAX_GUESSES; r++) {
       const wrap = document.createElement("div");
@@ -536,10 +515,8 @@
           bulb.textContent = att.lamp[c];
           bulb.classList.add("lit");
           if (animateRow) {
-            tile.classList.add("reveal");
-            tile.style.animationDelay = `${c * 75}ms`;
-            bulb.classList.add("ignite");
-            bulb.style.animationDelay = `${c * 75 + 110}ms`;
+            tile.classList.add("reveal"); tile.style.animationDelay = `${c * 75}ms`;
+            bulb.classList.add("ignite"); bulb.style.animationDelay = `${c * 75 + 110}ms`;
           }
           lampCell.appendChild(bulb);
         } else {
@@ -549,7 +526,6 @@
           bulb.textContent = ch ? shiftLetter(ch, rotorGuess) : "·";
           lampCell.appendChild(bulb);
         }
-
         tiles.appendChild(tile);
         lamps.appendChild(lampCell);
       }
@@ -565,9 +541,7 @@
         meta.innerHTML = `<span class="meta-label">T${r + 1}</span>`;
       }
 
-      wrap.appendChild(tiles);
-      wrap.appendChild(lamps);
-      wrap.appendChild(meta);
+      wrap.appendChild(tiles); wrap.appendChild(lamps); wrap.appendChild(meta);
       boardEl.appendChild(wrap);
     }
     lastRevealRow = -1;
@@ -596,10 +570,7 @@
         btn.className = "key" + (k.length > 1 ? " wide" : "");
         btn.textContent = k;
         if (keyGrades[k]) btn.classList.add(keyGrades[k]);
-        btn.addEventListener("click", (e) => {
-          e.currentTarget.blur();
-          handleKey(k);
-        });
+        btn.addEventListener("click", (e) => { e.currentTarget.blur(); handleKey(k); });
         rowEl.appendChild(btn);
       }
       kbEl.appendChild(rowEl);
@@ -619,26 +590,19 @@
     debriefHeadingEl.textContent = won
       ? `${prefix}Decrypted in ${attempts.length}/${MAX_GUESSES}`
       : `Signal lost · Target: ${secret} (R+${finalOffset()})`;
-
     const off = finalOffset();
     debriefCipherEl.innerHTML =
       `<span>Target: <strong>${secret}</strong></span>` +
       `<span>Rotor: <strong>R+${off}</strong> (${rotorMatched ? "Matched" : "Missed"})</span>` +
       `<span>Coded: <strong>${encipher(secret, off)}</strong></span>`;
-
     shareEl.textContent = shareCard;
     dailyBtn.hidden = !practice;
     updateCountdowns();
   }
 
   function loadMode(nextMode, startPractice = false) {
-    mode = nextMode;
-    practice = startPractice;
-    current = "";
-    selectedPlain = null;
-    lastRevealRow = -1;
-    lastRotorTick = false;
-
+    mode = nextMode; practice = startPractice; current = ""; selectedPlain = null;
+    lastRevealRow = -1; lastRotorTick = false;
     fixedBtn.classList.toggle("active", mode === "fixed");
     driftBtn.classList.toggle("active", mode === "drift");
 
@@ -652,7 +616,6 @@
     } else {
       const cfg = dailyConfig(`${TODAY}:${mode}`);
       secret = cfg.secret; baseShift = cfg.baseShift; cribOrder = cfg.cribOrder;
-
       let saved = null;
       try { saved = JSON.parse(storageGet(storageKey(mode)) || "null"); } catch { saved = null; }
       if (saved) {
@@ -668,31 +631,19 @@
         debriefEl.classList.remove("show");
       }
     }
-
-    updateKeyGrades();
-    renderTelemetry();
-    renderCipherStrip();
-    renderPlugboard();
-    renderBoard();
-    renderKeyboard();
+    updateKeyGrades(); renderTelemetry(); renderCipherStrip(); renderPlugboard(); renderBoard(); renderKeyboard();
   }
 
   function shakeCurrentRow() {
     const row = boardEl.querySelector(`.row-wrap[data-row="${attempts.length}"]`);
     if (!row) return;
-    row.classList.remove("shake");
-    void row.offsetWidth;
-    row.classList.add("shake");
+    row.classList.remove("shake"); void row.offsetWidth; row.classList.add("shake");
   }
 
   function submitGuess() {
     if (gameOver) return;
     const check = validateAnyFiveLetters(current);
-    if (!check.ok) {
-      shakeCurrentRow();
-      showToast(check.msg, true);
-      return;
-    }
+    if (!check.ok) { shakeCurrentRow(); showToast(check.msg, true); return; }
 
     const turn = attempts.length + 1;
     const trueOffset = rotorOffsetForTurn(baseShift, turn, mode === "drift");
@@ -705,19 +656,16 @@
       rotor_offset: trueOffset,
       rotor_delta: delta
     };
-
     attempts.push(attempt);
     lastRevealRow = attempts.length - 1;
     const wordOk = current === secret;
     rotorMatched = delta === 0;
     const won = wordOk && rotorMatched;
     const lost = !won && attempts.length >= MAX_GUESSES;
-
-    current = "";
-    gameOver = won || lost;
+    current = ""; gameOver = won || lost;
     if (mode === "drift" && !gameOver) lastRotorTick = true;
-
     playTone(won ? "win" : "submit");
+
     if (wordOk && !rotorMatched) {
       showToast(`Word matches! Adjust rotor guess (currently R+${rotorGuess}).`);
     }
@@ -728,19 +676,12 @@
           rotorMatched, cribsUsed: cribs.length, practice
         })
       : null;
-
     saveState(won, lost, shareCard);
     if (gameOver) {
       if (!practice) recordDailyResult(mode, won, attempts.length);
       showDebrief(won, shareCard);
     }
-
-    updateKeyGrades();
-    renderTelemetry();
-    renderCipherStrip();
-    renderPlugboard();
-    renderBoard();
-    renderKeyboard();
+    updateKeyGrades(); renderTelemetry(); renderCipherStrip(); renderPlugboard(); renderBoard(); renderKeyboard();
   }
 
   function revealCrib() {
@@ -752,39 +693,25 @@
     const codedChar = encipher(secret, activeOffset())[nextPos];
     showToast(`Crib locked: coded slot ${nextPos + 1} is "${codedChar}".`);
     saveState(false, false, null);
-    renderTelemetry();
-    renderCipherStrip();
-    renderPlugboard();
+    renderTelemetry(); renderCipherStrip(); renderPlugboard();
   }
 
   function handleKey(key) {
     if (gameOver) return;
     if (key === "DEL" || key === "BACKSPACE") {
       if (!current.length) return;
-      current = current.slice(0, -1);
-      playTone("key");
-      renderBoard();
-    } else if (key === "ENTER") {
-      submitGuess();
-    } else if (/^[A-Z]$/.test(key) && current.length < 5) {
-      current += key;
-      playTone("key");
-      renderBoard();
+      current = current.slice(0, -1); playTone("key"); renderBoard();
+    } else if (key === "ENTER") submitGuess();
+    else if (/^[A-Z]$/.test(key) && current.length < 5) {
+      current += key; playTone("key"); renderBoard();
     }
   }
 
   async function copyShareCard() {
-    const text = shareEl.textContent;
     try {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        await navigator.clipboard.writeText(text);
-        showToast("Share card copied.");
-        return;
-      }
-      throw new Error("Clipboard API unavailable");
-    } catch {
-      showToast("Copy blocked — select text manually.", true);
-    }
+      await navigator.clipboard.writeText(shareEl.textContent);
+      showToast("Share card copied.");
+    } catch { showToast("Copy blocked — select text manually.", true); }
   }
 
   function anyModalOpen() { return !helpModal.hidden || !statsModal.hidden; }
@@ -812,10 +739,7 @@
     const now = new Date();
     const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
     const sec = Math.max(0, Math.floor((next - now) / 1000));
-    const hh = String(Math.floor(sec / 3600)).padStart(2, "0");
-    const mm = String(Math.floor((sec % 3600) / 60)).padStart(2, "0");
-    const ss = String(sec % 60).padStart(2, "0");
-    const formatted = `${hh}:${mm}:${ss}`;
+    const formatted = `${String(Math.floor(sec / 3600)).padStart(2, "0")}:${String(Math.floor((sec % 3600) / 60)).padStart(2, "0")}:${String(sec % 60).padStart(2, "0")}`;
     statsCountdownEl.textContent = formatted;
     if (debriefCountdownEl) debriefCountdownEl.textContent = `Next cipher in ${formatted}`;
   }
