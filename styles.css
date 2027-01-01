@@ -281,6 +281,10 @@ button, summary { touch-action: manipulation; -webkit-tap-highlight-color: trans
   font-weight: 700;
   cursor: pointer;
 }
+.rotor-select.needs-rotor {
+  border-color: var(--amber);
+  box-shadow: 0 0 10px var(--amber-glow);
+}
 .rotor-feedback { font-size: 0.66rem; color: var(--paper); opacity: 0.85; }
 
 .chip-btn {
@@ -324,39 +328,13 @@ button, summary { touch-action: manipulation; -webkit-tap-highlight-color: trans
   text-transform: uppercase;
   color: var(--brass-hi);
 }
-.cipher-pair-readout { color: var(--amber); font-size: 0.72rem; font-weight: 700; }
-
-.cipher-grid { display: grid; grid-template-columns: repeat(13, minmax(0, 1fr)); gap: 3px; }
-.cipher-cell {
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  background: var(--recess);
-  padding: 4px 0 3px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1px;
-  cursor: pointer;
-  font-size: 0.65rem;
-}
-.cipher-cell .c-plain { color: var(--ink); font-weight: 700; }
-.cipher-cell .c-lamp { color: var(--amber); font-size: 0.58rem; font-weight: 600; }
-.cipher-cell.unknown-letter .c-lamp { color: var(--ink-faint); }
-.cipher-cell.G { background: var(--green); border-color: var(--green-hi); }
-.cipher-cell.G .c-plain, .cipher-cell.G .c-lamp { color: #f4f1ea; }
-.cipher-cell.Y { background: var(--yellow); border-color: var(--yellow-hi); }
-.cipher-cell.Y .c-plain, .cipher-cell.Y .c-lamp { color: #151715; }
-.cipher-cell.B { background: #1b201d; border-color: #252c28; }
-.cipher-cell.B .c-plain { color: #6b716a; }
-.cipher-cell.selected { border-color: var(--amber); box-shadow: inset 0 0 0 1px var(--amber); }
-.intel-note { font-size: 0.62rem; color: var(--ink-faint); }
 
 .plug-card { min-height: 0; flex: 1; }
 .plug-filter { display: inline-flex; background: var(--recess); border: 1px solid var(--line); border-radius: 4px; padding: 2px; gap: 2px; }
 .filter-btn { border: 0; background: transparent; color: var(--ink-dim); font-size: 0.62rem; font-weight: 600; padding: 3px 7px; border-radius: 3px; cursor: pointer; }
 .filter-btn.active { background: var(--amber); color: #141715; font-weight: 700; }
 .plug-list { display: flex; flex-direction: column; gap: 6px; max-height: 360px; overflow-y: auto; }
-@media (min-width: 900px) { .plug-list { max-height: calc(100dvh - 285px); } }
+@media (min-width: 900px) { .plug-list { max-height: calc(100dvh - 160px); } }
 .plug-empty { background: var(--recess); border: 1px dashed var(--line-hi); border-radius: var(--radius-sm); padding: 12px 10px; font-size: 0.68rem; color: var(--ink-faint); text-align: center; }
 .plug {
   display: grid; grid-template-columns: auto 1fr; gap: 4px 9px; align-items: center; width: 100%; text-align: left;
@@ -388,15 +366,15 @@ button, summary { touch-action: manipulation; -webkit-tap-highlight-color: trans
 .toast:empty { display: none; }
 .toast.error { color: #f08a73; }
 
-.board { display: flex; flex-direction: column; gap: 5px; }
+.board { display: flex; flex-direction: column; gap: 4px; }
 .row-wrap {
   background: linear-gradient(180deg, var(--panel), #161b18);
   border: 1px solid var(--line);
   border-radius: 10px;
-  padding: 5px 8px;
+  padding: 5px 8px 4px;
   display: grid;
   grid-template-columns: 1fr 54px;
-  gap: 8px;
+  gap: 3px 8px;
   align-items: center;
 }
 .row-wrap.current { border-color: var(--line-hi); }
@@ -405,12 +383,12 @@ button, summary { touch-action: manipulation; -webkit-tap-highlight-color: trans
 
 .tiles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
 .tile {
-  height: clamp(36px, 5.4vh, 44px);
+  height: clamp(32px, 4.8vh, 40px);
   border: 1px solid var(--line-hi);
   border-radius: 7px;
   display: grid;
   place-items: center;
-  font-size: 1.15rem;
+  font-size: 1.12rem;
   font-weight: 700;
   background: var(--recess);
   box-shadow: inset 0 3px 8px rgba(0,0,0,.55);
@@ -426,7 +404,7 @@ button, summary { touch-action: manipulation; -webkit-tap-highlight-color: trans
 
 .row-meta {
   grid-column: 2;
-  grid-row: 1;
+  grid-row: 1 / span 2;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -440,9 +418,44 @@ button, summary { touch-action: manipulation; -webkit-tap-highlight-color: trans
 }
 .row-meta .meta-rotor { font-weight: 700; color: var(--ink-dim); }
 .row-meta.active .meta-rotor { color: var(--amber); }
+.row-meta .meta-rotor.exact { color: #67c796; }
+.row-meta .meta-rotor.off { color: var(--amber); }
 .row-meta .meta-label { font-size: 0.56rem; letter-spacing: 0.08em; text-transform: uppercase; }
 
-.lamp-grid { display: none; }
+.lamp-grid {
+  grid-column: 1;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
+  padding-top: 2px;
+}
+.lamp-cell { display: flex; align-items: center; justify-content: center; }
+.bulb {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--recess);
+  border: 1px solid var(--line);
+  display: grid;
+  place-items: center;
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: var(--ink-faint);
+  user-select: none;
+}
+.bulb.primed { border-color: var(--brass); color: var(--ink-dim); }
+.bulb.lit {
+  background: radial-gradient(circle at 38% 34%, #ffe596, var(--amber) 62%, var(--amber-deep));
+  color: #161816;
+  border-color: var(--amber);
+  box-shadow: 0 0 12px rgba(255,196,80,.65);
+}
+.bulb.lit.ignite { animation: bulbIgnite 340ms ease both; }
+@keyframes bulbIgnite {
+  0% { opacity: 0.25; transform: scale(0.84); }
+  70% { opacity: 1; transform: scale(1.08); }
+  100% { opacity: 1; transform: scale(1); }
+}
 
 /* Debrief & Keyboard */
 .debrief { display: none; background: linear-gradient(180deg, var(--panel-hi), var(--panel)); border: 1px solid var(--amber); border-radius: 12px; padding: 12px; font-size: 0.8rem; gap: 8px; flex-direction: column; }
@@ -505,5 +518,4 @@ button, summary { touch-action: manipulation; -webkit-tap-highlight-color: trans
   .dossier summary::after { content: "Read +"; font-size: .7rem; color: #8a2f20; }
   .dossier details[open] summary::after { content: "Close −"; }
   .app-workspace { padding: 6px 10px max(8px, env(safe-area-inset-bottom)); gap: 10px; flex: none; }
-  .cipher-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); }
 }

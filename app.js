@@ -234,8 +234,6 @@
   const rotorFeedbackEl = document.getElementById("rotor-feedback");
   const interceptEl = document.getElementById("intercept-slots");
   const hintBtn = document.getElementById("btn-crib");
-  const cipherGridEl = document.getElementById("cipher-grid");
-  const cipherPairEl = document.getElementById("cipher-pair-readout");
   const plugListEl = document.getElementById("plug-list");
   const plugFilterHitsBtn = document.getElementById("plug-filter-hits");
   const plugFilterAllBtn = document.getElementById("plug-filter-all");
@@ -266,10 +264,11 @@
   const statsCountdownEl = document.getElementById("stats-countdown");
 
   if (rotorGuessEl) {
-    rotorGuessEl.innerHTML = Array.from({ length: MAX_ROTOR }, (_, i) => {
-      const n = i + 1;
-      return `<option value="${n}">R+${n}</option>`;
-    }).join("");
+    const options = [`<option value="">R+?</option>`];
+    for (let i = 1; i <= MAX_ROTOR; i++) {
+      options.push(`<option value="${i}">R+${i}</option>`);
+    }
+    rotorGuessEl.innerHTML = options.join("");
   }
 
   let mode = "fixed";
@@ -280,7 +279,7 @@
   let hints = []; // { pos, encoded, lamp, turn }
   let attempts = [];
   let current = "";
-  let rotorGuess = 1;
+  let rotorGuess = null;
   let rotorMatched = false;
   let gameOver = false;
   let keyGrades = {};
@@ -317,21 +316,6 @@
     return rotorOffsetForTurn(baseShift, turn, mode === "drift");
   }
 
-  function getGuessedLettersSet() {
-    const guessed = new Set();
-    if (gameOver) {
-      for (const ch of ALPHABET) guessed.add(ch);
-      return guessed;
-    }
-    for (const att of attempts) {
-      for (const ch of att.guess) guessed.add(ch);
-    }
-    for (const h of hints) {
-      guessed.add(h.encoded);
-    }
-    return guessed;
-  }
-
   function updateSoundUI() {
     if (!soundBtn) return;
     soundBtn.setAttribute("aria-pressed", String(soundEnabled));
@@ -352,6 +336,7 @@
 
     const offset = gameOver ? finalOffset() : activeOffset();
     const codedWord = encipher(secret, offset);
+    const lastAtt = attempts[attempts.length - 1];
 
     if (drum1El) drum1El.textContent = mode === "drift" ? "II" : "I";
     if (drum2El) drum2El.textContent = "?";
@@ -367,8 +352,12 @@
 
     if (rotorEl) rotorEl.textContent = gameOver ? `R+${offset}` : "R+?";
     if (rotorGuessEl) {
-      rotorGuessEl.value = String(rotorGuess);
+      rotorGuessEl.value = rotorGuess === null ? "" : String(rotorGuess);
       rotorGuessEl.disabled = gameOver;
+      rotorGuessEl.classList.toggle(
+        "needs-rotor",
+        Boolean(!gameOver && lastAtt && lastAtt.guess === secret && !rotorMatched)
+      );
     }
 
     if (interceptEl) {
@@ -393,13 +382,25 @@
 
     if (rotorFeedbackEl) {
       const lastHint = hints[hints.length - 1];
-      const lastAtt = attempts[attempts.length - 1];
       if (lastHint && (!lastAtt || lastHint.turn >= attempts.length)) {
         rotorFeedbackEl.textContent = `Hint: ${lastHint.encoded} → ${lastHint.lamp}`;
       } else if (!lastAtt) {
-        rotorFeedbackEl.textContent = "Decode the intercept word (any 5 letters) and guess the rotor offset.";
+        rotorFeedbackEl.textContent = "Submit a 5-letter probe to light the cipher bulbs — match both word & rotor to win.";
+      } else if (lastAtt.guess === secret && !rotorMatched) {
+        if (lastAtt.rotor_guess === null) {
+          rotorFeedbackEl.textContent = "Word cracked! Now select the exact rotor (R+1–R+25) and submit to win.";
+        } else {
+          const dir = lastAtt.rotor_delta < 0 ? "higher" : "lower";
+          rotorFeedbackEl.textContent = `Word cracked! Rotor R+${lastAtt.rotor_guess} is off — try ${dir} and submit to win.`;
+        }
+      } else if (lastAtt.rotor_guess === null) {
+        rotorFeedbackEl.textContent = "Cipher bulbs lit! Deduce the shift and select a rotor offset (R+1–R+25).";
       } else if (lastAtt.rotor_delta === 0) {
-        rotorFeedbackEl.textContent = `Rotor R+${lastAtt.rotor_guess} is EXACT.`;
+        rotorFeedbackEl.textContent = gameOver
+          ? `Rotor R+${lastAtt.rotor_guess} is EXACT — signal decrypted!`
+          : mode === "drift"
+            ? `Rotor R+${lastAtt.rotor_guess} was EXACT (advances +1 next turn).`
+            : `Rotor R+${lastAtt.rotor_guess} is EXACT! Now crack the word.`;
       } else {
         const dir = lastAtt.rotor_delta < 0 ? "higher" : "lower";
         rotorFeedbackEl.textContent = `Rotor R+${lastAtt.rotor_guess} is off — try ${dir}.`;
@@ -412,49 +413,6 @@
     if (g === "Y") return "Correct letter, wrong position";
     if (g === "H") return "Letter hint";
     return "Not in word";
-  }
-
-  function renderCipherStrip() {
-    if (!cipherGridEl || !cipherPairEl) return;
-    const offset = gameOver ? finalOffset() : activeOffset();
-    const guessedLetters = getGuessedLettersSet();
-
-    if (selectedPlain) {
-      cipherPairEl.textContent = guessedLetters.has(selectedPlain)
-        ? `${selectedPlain} → ${shiftLetter(selectedPlain, offset)}`
-        : `${selectedPlain} → ?`;
-    } else {
-      cipherPairEl.textContent = "R+?";
-    }
-
-    cipherGridEl.innerHTML = "";
-    for (const ch of ALPHABET) {
-      const cell = document.createElement("button");
-      cell.type = "button";
-      const grade = keyGrades[ch] || "";
-      const isRevealed = guessedLetters.has(ch);
-      const lamp = shiftLetter(ch, offset);
-
-      cell.className = "cipher-cell"
-        + (grade ? ` ${grade}` : "")
-        + (selectedPlain === ch ? " selected" : "")
-        + (isRevealed ? "" : " unknown-letter");
-      cell.innerHTML = `<span class="c-plain">${ch}</span><span class="c-lamp">${isRevealed ? lamp : "·"}</span>`;
-      cell.setAttribute(
-        "aria-label",
-        isRevealed
-          ? `${ch} shifts to ${lamp}${grade ? `, ${gradeLabel(grade)}` : ""}`
-          : `${ch}, unguessed letter`
-      );
-      cell.addEventListener("click", () => {
-        selectedPlain = selectedPlain === ch ? null : ch;
-        playTone("key");
-        renderCipherStrip();
-        renderPlugboard();
-        renderBoard();
-      });
-      cipherGridEl.appendChild(cell);
-    }
   }
 
   function collectPlugHints() {
@@ -479,7 +437,7 @@
         const ch = att.guess[c];
         const grade = att.grades[c];
         const lamp = att.lamp[c];
-        const key = `${ch}:${c}:${att.rotor_guess}:${grade}`;
+        const key = `${ch}:${c}:${att.rotor_offset}:${grade}`;
         if (seen.has(key)) continue;
         seen.add(key);
         plugs.push({
@@ -490,7 +448,7 @@
           turn: `T${rIdx + 1}`,
           plainForHighlight: ch,
           status: gradeLabel(grade),
-          meta: `Lamp <strong>${ch} → ${lamp}</strong> · Pos <strong>${c + 1}</strong>`
+          meta: `Cipher <strong>${ch} → ${lamp}</strong> · Pos <strong>${c + 1}</strong>`
         });
       }
     });
@@ -550,7 +508,6 @@
         btn.addEventListener("click", () => {
           selectedPlain = selectedPlain === p.plainForHighlight ? null : p.plainForHighlight;
           playTone("key");
-          renderCipherStrip();
           renderPlugboard();
           renderBoard();
         });
@@ -559,7 +516,7 @@
     }
   }
 
-function renderBoard() {
+  function renderBoard() {
     if (!boardEl) return;
     boardEl.innerHTML = "";
 
@@ -571,6 +528,8 @@ function renderBoard() {
 
       const tiles = document.createElement("div");
       tiles.className = "tiles";
+      const lamps = document.createElement("div");
+      lamps.className = "lamp-grid";
 
       const att = attempts[r];
       const animateRow = r === lastRevealRow;
@@ -578,6 +537,10 @@ function renderBoard() {
       for (let c = 0; c < 5; c++) {
         const tile = document.createElement("div");
         tile.className = "tile";
+        const lampCell = document.createElement("div");
+        lampCell.className = "lamp-cell";
+        const bulb = document.createElement("span");
+        bulb.className = "bulb";
 
         if (att) {
           tile.textContent = att.guess[c];
@@ -585,31 +548,49 @@ function renderBoard() {
           if (selectedPlain && att.guess[c] === selectedPlain) {
             tile.classList.add("matched-letter");
           }
+          bulb.textContent = att.lamp[c];
+          bulb.classList.add("lit");
+          bulb.title = `${att.guess[c]} → ${att.lamp[c]} in cipher`;
+          bulb.setAttribute("aria-label", `Cipher letter ${att.lamp[c]}`);
           if (animateRow) {
             tile.classList.add("reveal");
             tile.style.animationDelay = `${c * 75}ms`;
+            bulb.classList.add("ignite");
+            bulb.style.animationDelay = `${c * 75 + 110}ms`;
           }
         } else {
           const ch = isCurrentRow ? (current[c] || "") : "";
           tile.textContent = ch;
           if (ch) tile.classList.add("filled");
+          bulb.textContent = "·";
+          if (ch) bulb.classList.add("primed");
         }
 
+        lampCell.appendChild(bulb);
         tiles.appendChild(tile);
+        lamps.appendChild(lampCell);
       }
 
       const meta = document.createElement("div");
       meta.className = "row-meta" + (isCurrentRow ? " active" : "");
       if (att) {
-        const badge = att.rotor_delta === 0 ? "✓" : (att.rotor_delta < 0 ? "↑" : "↓");
-        meta.innerHTML = `<span class="meta-label">R+${att.rotor_guess}</span><span class="meta-rotor">${badge}</span>`;
+        if (att.rotor_guess === null) {
+          meta.innerHTML = `<span class="meta-label">R+?</span><span class="meta-rotor">—</span>`;
+        } else {
+          const isExact = att.rotor_delta === 0;
+          const badge = isExact ? "✓" : (att.rotor_delta < 0 ? "↑" : "↓");
+          meta.innerHTML = `<span class="meta-label">R+${att.rotor_guess}</span><span class="meta-rotor ${isExact ? "exact" : "off"}">${badge}</span>`;
+        }
       } else if (isCurrentRow) {
-        meta.innerHTML = `<span class="meta-label">Guess</span><span class="meta-rotor">R+${rotorGuess}</span>`;
+        const label = rotorGuess === null ? "Rotor" : "Guess";
+        const val = rotorGuess === null ? "R+?" : `R+${rotorGuess}`;
+        meta.innerHTML = `<span class="meta-label">${label}</span><span class="meta-rotor">${val}</span>`;
       } else {
         meta.innerHTML = `<span class="meta-label">T${r + 1}</span>`;
       }
 
       wrap.appendChild(tiles);
+      wrap.appendChild(lamps);
       wrap.appendChild(meta);
       boardEl.appendChild(wrap);
     }
@@ -656,10 +637,14 @@ function renderBoard() {
     if (!debriefEl) return;
     debriefEl.classList.add("show");
     const off = finalOffset();
+    const lastAtt = attempts[attempts.length - 1];
+    const wordOnly = !won && lastAtt?.guess === secret;
     if (debriefHeadingEl) {
       debriefHeadingEl.textContent = won
         ? `Decrypted in ${attempts.length}/${MAX_GUESSES}`
-        : `Signal lost · Target: ${secret} (R+${off})`;
+        : wordOnly
+          ? `Rotor missed · Target: ${secret} (R+${off})`
+          : `Signal lost · Target: ${secret} (R+${off})`;
     }
     if (debriefCipherEl) {
       debriefCipherEl.innerHTML =
@@ -690,7 +675,7 @@ function renderBoard() {
     hintOrder = cfg.hintOrder;
     hints = [];
     attempts = [];
-    rotorGuess = 1;
+    rotorGuess = null;
     rotorMatched = false;
     gameOver = false;
     if (debriefEl) debriefEl.classList.remove("show");
@@ -700,7 +685,6 @@ function renderBoard() {
 
     updateKeyGrades();
     renderTelemetry();
-    renderCipherStrip();
     renderPlugboard();
     renderBoard();
     renderKeyboard();
@@ -726,10 +710,10 @@ function renderBoard() {
 
     const turn = attempts.length + 1;
     const trueOffset = rotorOffsetForTurn(baseShift, turn, mode === "drift");
-    const delta = rotorGuess - trueOffset;
+    const delta = rotorGuess === null ? null : rotorGuess - trueOffset;
     const attempt = {
       guess: current,
-      lamp: encipher(current, rotorGuess),
+      lamp: encipher(current, trueOffset),
       grades: scoreWordle(current, secret),
       rotor_guess: rotorGuess,
       rotor_offset: trueOffset,
@@ -739,7 +723,7 @@ function renderBoard() {
     attempts.push(attempt);
     lastRevealRow = attempts.length - 1;
     const wordOk = current === secret;
-    rotorMatched = delta === 0;
+    rotorMatched = rotorGuess !== null && delta === 0;
     const won = wordOk && rotorMatched;
     const lost = !won && attempts.length >= MAX_GUESSES;
     current = "";
@@ -749,7 +733,14 @@ function renderBoard() {
     playTone(won ? "win" : "submit");
 
     if (wordOk && !rotorMatched) {
-      showToast(`Word matches! Adjust rotor guess (currently R+${rotorGuess}).`);
+      if (lost) {
+        showToast(`Word matched, but you must guess the exact rotor (R+${trueOffset}) to win!`, true);
+      } else if (rotorGuess === null) {
+        showToast("Word matches! Select the correct rotor offset and submit to win.", true);
+      } else {
+        const dir = delta < 0 ? "higher" : "lower";
+        showToast(`Word matches! Rotor R+${rotorGuess} is wrong (try ${dir}) — match rotor to win.`, true);
+      }
     }
 
     if (gameOver) {
@@ -769,7 +760,6 @@ function renderBoard() {
 
     updateKeyGrades();
     renderTelemetry();
-    renderCipherStrip();
     renderPlugboard();
     renderBoard();
     renderKeyboard();
@@ -795,7 +785,6 @@ function renderBoard() {
     showToast(`${encoded} → ${lamp}`);
 
     renderTelemetry();
-    renderCipherStrip();
     renderPlugboard();
   }
 
@@ -899,10 +888,12 @@ function renderBoard() {
 
   if (rotorGuessEl) {
     rotorGuessEl.addEventListener("change", (e) => {
-      rotorGuess = Number(e.target.value) || 1;
+      const val = Number(e.target.value);
+      rotorGuess = Number.isInteger(val) && val >= 1 && val <= MAX_ROTOR ? val : null;
+      e.currentTarget.blur();
       playTone("key");
+      renderTelemetry();
       renderBoard();
-      renderCipherStrip();
     });
   }
   if (fixedBtn) {
