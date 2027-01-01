@@ -255,10 +255,11 @@
   const rotorEl = document.getElementById("rotor-readout");
   const interceptEl = document.getElementById("intercept-slots");
   const cribBtn = document.getElementById("btn-crib");
-  const stripBtn = document.getElementById("btn-strip");
-  const cipherDrawer = document.getElementById("cipher-drawer");
   const cipherGridEl = document.getElementById("cipher-grid");
   const cipherPairEl = document.getElementById("cipher-pair-readout");
+  const plugListEl = document.getElementById("plug-list");
+  const plugFilterHitsBtn = document.getElementById("plug-filter-hits");
+  const plugFilterAllBtn = document.getElementById("plug-filter-all");
   const toastEl = document.getElementById("toast");
   const boardEl = document.getElementById("board");
   const kbEl = document.getElementById("keyboard");
@@ -300,7 +301,7 @@
   let gameOver = false;
   let keyGrades = {};
   let selectedPlain = null;
-  let stripOpen = false;
+  let plugFilter = "hits";
   let statsMode = "fixed";
   let lastRevealRow = -1;
   let lastRotorTick = false;
@@ -377,11 +378,15 @@
     cribBtn.disabled = gameOver || remaining <= 0;
   }
 
+  function gradeLabel(g) {
+    if (g === "G") return "Correct position";
+    if (g === "Y") return "Correct letter, wrong position";
+    if (g === "C") return "Intercept crib";
+    return "Not in word";
+  }
+
   function renderCipherStrip() {
     const offset = gameOver ? finalOffset() : activeOffset();
-    cipherDrawer.hidden = !stripOpen;
-    stripBtn.classList.toggle("active", stripOpen);
-    stripBtn.setAttribute("aria-expanded", String(stripOpen));
 
     if (selectedPlain) {
       const out = shiftLetter(selectedPlain, offset);
@@ -394,15 +399,125 @@
     for (const ch of ALPHABET) {
       const cell = document.createElement("button");
       cell.type = "button";
-      cell.className = "cipher-cell" + (selectedPlain === ch ? " selected" : "");
-      cell.innerHTML = `<span class="c-plain">${ch}</span><span class="c-lamp">${shiftLetter(ch, offset)}</span>`;
-      cell.setAttribute("aria-label", `${ch} shifts to ${shiftLetter(ch, offset)}`);
+      const grade = keyGrades[ch] || "";
+      const lamp = shiftLetter(ch, offset);
+      cell.className = "cipher-cell" + (grade ? ` ${grade}` : "") + (selectedPlain === ch ? " selected" : "");
+      cell.innerHTML = `<span class="c-plain">${ch}</span><span class="c-lamp">${lamp}</span>`;
+      const statusText = grade ? `, ${gradeLabel(grade)}` : "";
+      cell.setAttribute("aria-label", `${ch} shifts to ${lamp} at R+${offset}${statusText}`);
       cell.addEventListener("click", () => {
         selectedPlain = selectedPlain === ch ? null : ch;
         playTone("key");
         renderCipherStrip();
+        renderPlugboard();
+        renderBoard();
       });
       cipherGridEl.appendChild(cell);
+    }
+  }
+
+  function collectPlugHints() {
+    const plugs = [];
+    const seen = new Set();
+    const curOff = gameOver ? finalOffset() : activeOffset();
+
+    // Intercept crib plugs (always shown as hits)
+    for (const pos of cribs) {
+      const lamp = shiftLetter(secret[pos], curOff);
+      plugs.push({
+        type: "C",
+        letter: lamp,
+        lamp,
+        rotor: curOff,
+        pos: pos + 1,
+        turn: "CRIB",
+        plainForHighlight: gameOver ? secret[pos] : null,
+        status: "Intercept crib",
+        meta: `Rotor <strong>R+${curOff}</strong> · Pos <strong>${pos + 1}</strong> · Lamp <strong>${lamp}</strong>`
+      });
+    }
+
+    // Guess letter plugs from every submitted attempt
+    attempts.forEach((att, rIdx) => {
+      for (let c = 0; c < 5; c++) {
+        const ch = att.guess[c];
+        const grade = att.grades[c];
+        const lamp = att.lamp[c];
+        const key = `${ch}:${c}:${att.rotor_offset}:${grade}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        plugs.push({
+          type: grade,
+          letter: ch,
+          lamp,
+          rotor: att.rotor_offset,
+          pos: c + 1,
+          turn: `T${rIdx + 1}`,
+          plainForHighlight: ch,
+          status: gradeLabel(grade),
+          meta: `Rotor <strong>R+${att.rotor_offset} → ${lamp}</strong> · Pos <strong>${c + 1}</strong>`
+        });
+      }
+    });
+
+    const rank = { G: 0, Y: 1, C: 2, B: 3 };
+    plugs.sort((a, b) => (rank[a.type] - rank[b.type]) || (a.pos - b.pos) || a.letter.localeCompare(b.letter));
+    return plugs;
+  }
+
+  function renderPlugboard() {
+    const allPlugs = collectPlugHints();
+    const hitPlugs = allPlugs.filter((p) => p.type !== "B");
+    const visible = plugFilter === "all" ? allPlugs : hitPlugs;
+
+    plugFilterHitsBtn.textContent = `Hits (${hitPlugs.length})`;
+    plugFilterAllBtn.textContent = `All (${allPlugs.length})`;
+    plugFilterHitsBtn.classList.toggle("active", plugFilter === "hits");
+    plugFilterHitsBtn.setAttribute("aria-pressed", String(plugFilter === "hits"));
+    plugFilterAllBtn.classList.toggle("active", plugFilter === "all");
+    plugFilterAllBtn.setAttribute("aria-pressed", String(plugFilter === "all"));
+
+    plugListEl.innerHTML = "";
+    if (!visible.length) {
+      const empty = document.createElement("div");
+      empty.className = "plug-empty";
+      empty.textContent = allPlugs.length
+        ? "No matching letter hits yet. Switch to All to inspect absent plugs."
+        : "Submit a guess or reveal a crib to patch hint plugs showing each letter, rotor, and position.";
+      plugListEl.appendChild(empty);
+      return;
+    }
+
+    for (const p of visible) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      const isSelected = Boolean(selectedPlain && p.plainForHighlight === selectedPlain);
+      btn.className = `plug ${p.type}` + (isSelected ? " selected" : "");
+      btn.setAttribute(
+        "aria-label",
+        `${p.letter}, ${p.status}, position ${p.pos}, rotor R+${p.rotor}${p.type === "C" ? "" : ` shifting to ${p.lamp}`}`
+      );
+      btn.innerHTML =
+        `<span class="plug-socket" aria-hidden="true">` +
+          `<span class="plug-pins"><span class="plug-pin"></span><span class="plug-pin"></span></span>` +
+          `<span class="plug-letter">${p.letter}</span>` +
+        `</span>` +
+        `<span class="plug-top">` +
+          `<span class="plug-status">${p.status}</span>` +
+          `<span class="plug-turn">${p.turn}</span>` +
+        `</span>` +
+        `<span class="plug-meta">${p.meta}</span>`;
+
+      if (p.plainForHighlight) {
+        btn.addEventListener("click", () => {
+          selectedPlain = selectedPlain === p.plainForHighlight ? null : p.plainForHighlight;
+          playTone("key");
+          renderCipherStrip();
+          renderPlugboard();
+          renderBoard();
+        });
+      }
+      plugListEl.appendChild(btn);
     }
   }
 
@@ -435,6 +550,9 @@
         if (att) {
           tile.textContent = att.guess[c];
           tile.classList.add(att.grades[c]);
+          if (selectedPlain && att.guess[c] === selectedPlain) {
+            tile.classList.add("matched-letter");
+          }
           bulb.textContent = att.lamp[c];
           bulb.classList.add("lit");
           if (animateRow) {
@@ -594,6 +712,7 @@
     updateKeyGrades();
     renderTelemetry();
     renderCipherStrip();
+    renderPlugboard();
     renderBoard();
     renderKeyboard();
   }
@@ -655,6 +774,7 @@
     updateKeyGrades();
     renderTelemetry();
     renderCipherStrip();
+    renderPlugboard();
     renderBoard();
     renderKeyboard();
   }
@@ -669,11 +789,10 @@
     const cipherChar = shiftLetter(secret[nextPos], off);
     showToast(`Intercepted pos ${nextPos + 1}: lamp "${cipherChar}" at R+${off}.`);
 
-    // Automatically open Rotor Strip so decoding is immediate
-    stripOpen = true;
     saveState(false, false, null);
     renderTelemetry();
     renderCipherStrip();
+    renderPlugboard();
   }
 
   function handleKey(key) {
@@ -783,11 +902,17 @@
     e.currentTarget.blur();
     revealCrib();
   });
-  stripBtn.addEventListener("click", (e) => {
+  plugFilterHitsBtn.addEventListener("click", (e) => {
     e.currentTarget.blur();
-    stripOpen = !stripOpen;
+    plugFilter = "hits";
     playTone("key");
-    renderCipherStrip();
+    renderPlugboard();
+  });
+  plugFilterAllBtn.addEventListener("click", (e) => {
+    e.currentTarget.blur();
+    plugFilter = "all";
+    playTone("key");
+    renderPlugboard();
   });
   copyBtn.addEventListener("click", (e) => {
     e.currentTarget.blur();

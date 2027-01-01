@@ -184,14 +184,50 @@ button:focus-visible {
 }
 
 /* Main Layout */
-.app-main {
+.app-workspace {
   width: 100%;
   max-width: 560px;
-  padding: 8px 14px 8px;
+  padding: 8px 14px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+}
+
+.play-col {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  flex: 1;
+  min-width: 0;
+}
+
+.intel-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+@media (min-width: 900px) {
+  .app-header {
+    max-width: 980px;
+    padding: 9px 18px 8px;
+  }
+
+  .app-workspace {
+    max-width: 980px;
+    padding: 8px 18px 4px;
+    display: grid;
+    grid-template-columns: minmax(0, 520px) minmax(300px, 1fr);
+    gap: 14px;
+    align-items: start;
+  }
+
+  .intel-col {
+    position: sticky;
+    top: 10px;
+    max-height: calc(100dvh - 82px);
+  }
 }
 
 /* Telemetry Bar */
@@ -380,84 +416,307 @@ button:focus-visible {
   border-color: var(--amber);
 }
 
-/* Interactive Rotor Strip */
-.cipher-drawer {
-  background: var(--recess);
+/* Intel Sidebar: Always-visible Alphabet & Plugboard Hints */
+.intel-card {
+  background: linear-gradient(180deg, var(--panel-hi), var(--panel));
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
-  padding: 7px 8px;
+  padding: 10px;
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 8px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
-.cipher-drawer[hidden] {
-  display: none;
-}
-
-.cipher-drawer-head {
+.intel-card-head {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  font-size: 0.65rem;
-  color: var(--ink-dim);
-  letter-spacing: 0.04em;
+  justify-content: space-between;
+  gap: 8px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 6px;
+}
+
+.intel-card-head h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 0.92rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink);
 }
 
 .cipher-pair-readout {
   color: var(--amber);
+  font-size: 0.72rem;
   font-weight: 700;
-}
-
-.cipher-scroll {
-  overflow-x: auto;
-  padding-bottom: 2px;
-  scrollbar-width: thin;
-  scrollbar-color: var(--line-hi) transparent;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
 }
 
 .cipher-grid {
   display: grid;
-  grid-template-columns: repeat(26, minmax(17px, 1fr));
-  gap: 2px;
-  min-width: 468px;
+  grid-template-columns: repeat(13, minmax(0, 1fr));
+  gap: 3px;
 }
 
 .cipher-cell {
   border: 1px solid var(--line);
-  border-radius: 3px;
-  background: var(--panel);
-  padding: 2px 0;
+  border-radius: 4px;
+  background: var(--recess);
+  padding: 4px 0 3px;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 1px;
   cursor: pointer;
-  font-size: 0.6rem;
+  font-size: 0.65rem;
   line-height: 1.15;
-  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease, transform 80ms ease;
 }
 
 .cipher-cell .c-plain {
-  color: var(--ink-dim);
+  color: var(--ink);
+  font-weight: 700;
 }
 
 .cipher-cell .c-lamp {
   color: var(--amber);
-  font-weight: 700;
+  font-size: 0.58rem;
+  font-weight: 600;
+}
+
+.cipher-cell.G {
+  background: var(--green);
+  border-color: var(--green-hi);
+}
+
+.cipher-cell.G .c-plain,
+.cipher-cell.G .c-lamp {
+  color: #f4f1ea;
+}
+
+.cipher-cell.Y {
+  background: var(--yellow);
+  border-color: var(--yellow-hi);
+}
+
+.cipher-cell.Y .c-plain,
+.cipher-cell.Y .c-lamp {
+  color: #151715;
+}
+
+.cipher-cell.B {
+  background: #1b201d;
+  border-color: #252c28;
+}
+
+.cipher-cell.B .c-plain {
+  color: #6b716a;
+}
+
+.cipher-cell.B .c-lamp {
+  color: #7c725a;
 }
 
 .cipher-cell:hover,
 .cipher-cell.selected {
+  border-color: var(--amber);
+  box-shadow: inset 0 0 0 1px var(--amber);
+  transform: translateY(-1px);
+}
+
+.intel-note {
+  font-size: 0.62rem;
+  color: var(--ink-faint);
+  letter-spacing: 0.02em;
+}
+
+/* Plugboard Hints */
+.plug-card {
+  min-height: 0;
+  flex: 1;
+}
+
+.plug-filter {
+  display: inline-flex;
+  background: var(--recess);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.filter-btn {
+  border: 0;
+  background: transparent;
+  color: var(--ink-dim);
+  font-size: 0.62rem;
+  font-weight: 600;
+  padding: 3px 7px;
+  border-radius: 3px;
+  cursor: pointer;
+  letter-spacing: 0.03em;
+  transition: background-color 120ms ease, color 120ms ease;
+  white-space: nowrap;
+}
+
+.filter-btn.active {
   background: var(--amber);
+  color: #141715;
+  font-weight: 700;
+}
+
+.plug-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 360px;
+  overflow-y: auto;
+  padding-right: 2px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-hi) transparent;
+}
+
+@media (min-width: 900px) {
+  .plug-list {
+    max-height: calc(100dvh - 285px);
+  }
+}
+
+.plug-empty {
+  background: var(--recess);
+  border: 1px dashed var(--line-hi);
+  border-radius: var(--radius-sm);
+  padding: 12px 10px;
+  font-size: 0.68rem;
+  color: var(--ink-faint);
+  text-align: center;
+  line-height: 1.45;
+}
+
+.plug {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 9px;
+  align-items: center;
+  width: 100%;
+  text-align: left;
+  background: var(--recess);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 7px 9px;
+  cursor: pointer;
+  transition: border-color 120ms ease, background-color 120ms ease, transform 80ms ease;
+}
+
+.plug:hover,
+.plug.selected {
+  background: var(--panel-hi);
   border-color: var(--amber);
 }
 
-.cipher-cell:hover .c-plain,
-.cipher-cell.selected .c-plain,
-.cipher-cell:hover .c-lamp,
-.cipher-cell.selected .c-lamp {
-  color: #141715;
+.plug-socket {
+  grid-row: 1 / span 2;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.plug-pins {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.plug-pin {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--line-hi);
+  border: 1px solid rgba(0, 0, 0, 0.5);
+}
+
+.plug.G .plug-pin { background: var(--green-hi); }
+.plug.Y .plug-pin { background: var(--yellow-hi); }
+.plug.B .plug-pin { background: #5a605a; }
+.plug.C .plug-pin { background: var(--amber); }
+
+.plug-letter {
+  width: 28px;
+  height: 28px;
+  border-radius: 5px;
+  display: grid;
+  place-items: center;
+  font-size: 0.96rem;
+  font-weight: 700;
+  background: var(--panel-hi);
+  color: var(--ink);
+  border: 1px solid var(--line-hi);
+}
+
+.plug.G .plug-letter {
+  background: var(--green);
+  border-color: var(--green-hi);
+  color: #f4f1ea;
+}
+
+.plug.Y .plug-letter {
+  background: var(--yellow);
+  border-color: var(--yellow-hi);
+  color: #151715;
+}
+
+.plug.B .plug-letter {
+  background: var(--black);
+  border-color: var(--black);
+  color: var(--ink-dim);
+}
+
+.plug.C .plug-letter {
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 34%, #ffe596, var(--amber) 62%, var(--amber-deep));
+  border-color: var(--amber);
+  color: #151715;
+}
+
+.plug-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.plug-status {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.2;
+}
+
+.plug.G .plug-status { color: #67c796; }
+.plug.Y .plug-status { color: #f0c259; }
+.plug.B .plug-status { color: var(--ink-faint); }
+.plug.C .plug-status { color: var(--amber); }
+
+.plug-turn {
+  font-size: 0.6rem;
+  color: var(--ink-faint);
+  letter-spacing: 0.05em;
+}
+
+.plug-meta {
+  font-size: 0.66rem;
+  color: var(--ink-dim);
+  line-height: 1.3;
+}
+
+.plug-meta strong {
+  color: var(--amber);
+  font-weight: 700;
 }
 
 /* Toast */
@@ -563,6 +822,11 @@ button:focus-visible {
 
 .tile.reveal {
   animation: tileFlip 420ms ease both;
+}
+
+.tile.matched-letter {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
 }
 
 @keyframes tileFlip {
@@ -1024,11 +1288,13 @@ button:focus-visible {
 
 @media (max-width: 420px) {
   .app-header { padding: 10px 10px 8px; }
-  .app-main { padding: 8px 10px 10px; }
+  .app-workspace { padding: 8px 10px 10px; }
   .brand h1 { font-size: 1.35rem; }
   .mode-btn { padding: 5px 7px; font-size: 0.64rem; }
   .row-wrap { grid-template-columns: 1fr 38px; padding: 5px 6px 4px; gap: 3px 6px; }
   .tiles, .lamp-grid { gap: 4px; }
+  .cipher-cell { font-size: 0.58rem; padding: 3px 0 2px; }
+  .cipher-cell .c-lamp { font-size: 0.52rem; }
   .tile { font-size: 1.1rem; }
   .key { font-size: 0.76rem; }
 }

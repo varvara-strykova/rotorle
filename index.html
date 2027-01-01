@@ -6,7 +6,7 @@
   <title>ROTORLE — WWII Daily Cipher</title>
   <meta
     name="description"
-    content="WWII-themed daily Wordle variant with an Enigma-style rotor lampboard, Fixed and Drift modes, interactive cipher strip, and intercept cribs."
+    content="WWII-themed daily Wordle variant with an Enigma-style rotor lampboard, Fixed and Drift modes, live alphabet cipher, and plugboard hints."
   />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23191f1c'/%3E%3Ccircle cx='16' cy='16' r='10' fill='%23e6ac3b'/%3E%3Ctext x='16' y='21' font-family='monospace' font-weight='700' font-size='14' text-anchor='middle' fill='%23151816'%3ER%3C/text%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -58,64 +58,77 @@
     </div>
   </header>
 
-  <main class="app-main">
-    <section class="telemetry" aria-label="Rotor telemetry">
-      <div class="telemetry-top">
-        <div class="mode-info">
-          <span id="mode-desc" class="mode-desc">Rotor locked for the day</span>
-          <span id="practice-badge" class="practice-badge" hidden>Practice skirmish</span>
-        </div>
-        <div class="rotor-cluster" aria-live="polite">
-          <div class="rotor-drums" aria-hidden="true">
-            <span id="drum-1" class="drum">I</span>
-            <span id="drum-2" class="drum">0</span>
-            <span id="drum-3" class="drum active">1</span>
+  <main class="app-workspace">
+    <div class="play-col">
+      <section class="telemetry" aria-label="Rotor telemetry">
+        <div class="telemetry-top">
+          <div class="mode-info">
+            <span id="mode-desc" class="mode-desc">Rotor locked for the day</span>
+            <span id="practice-badge" class="practice-badge" hidden>Practice skirmish</span>
           </div>
-          <span id="rotor-readout" class="rotor-readout">R+?</span>
+          <div class="rotor-cluster" aria-live="polite">
+            <div class="rotor-drums" aria-hidden="true">
+              <span id="drum-1" class="drum">I</span>
+              <span id="drum-2" class="drum">0</span>
+              <span id="drum-3" class="drum active">1</span>
+            </div>
+            <span id="rotor-readout" class="rotor-readout">R+?</span>
+          </div>
         </div>
-      </div>
 
-      <div class="telemetry-actions">
-        <div class="intercept-group">
-          <span class="intercept-label">Intercept</span>
-          <div id="intercept-slots" class="intercept-slots" aria-label="Enciphered target intercept cribs"></div>
+        <div class="telemetry-actions">
+          <div class="intercept-group">
+            <span class="intercept-label">Intercept</span>
+            <div id="intercept-slots" class="intercept-slots" aria-label="Enciphered target intercept cribs"></div>
+          </div>
+          <div class="telemetry-btns">
+            <button id="btn-crib" class="chip-btn" type="button" title="Reveal an enciphered letter of the target">Crib (2)</button>
+          </div>
         </div>
-        <div class="telemetry-btns">
-          <button id="btn-crib" class="chip-btn" type="button" title="Reveal an enciphered letter of the target">Crib (2)</button>
-          <button id="btn-strip" class="chip-btn" type="button" aria-expanded="false" aria-controls="cipher-drawer">Rotor Strip</button>
+      </section>
+
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+      <div id="board" class="board" aria-label="Guess board"></div>
+
+      <section id="debrief" class="debrief" aria-live="polite">
+        <div class="debrief-top">
+          <div id="debrief-heading" class="debrief-heading"></div>
+          <div id="debrief-countdown" class="debrief-countdown"></div>
         </div>
-      </div>
-    </section>
+        <div id="debrief-cipher" class="debrief-cipher"></div>
+        <pre id="share-card" class="share-card"></pre>
+        <div class="debrief-actions">
+          <button id="copy-btn" class="primary-btn" type="button">Copy Share Card</button>
+          <button id="btn-practice" class="secondary-btn" type="button">Practice Skirmish</button>
+          <button id="btn-daily" class="secondary-btn" type="button" hidden>Back to Daily</button>
+        </div>
+      </section>
 
-    <section id="cipher-drawer" class="cipher-drawer" aria-label="Interactive rotor cipher strip" hidden>
-      <div class="cipher-drawer-head">
-        <span>Click any pair to map PLAIN → LAMP</span>
-        <span id="cipher-pair-readout" class="cipher-pair-readout">R+1</span>
-      </div>
-      <div class="cipher-scroll">
-        <div id="cipher-grid" class="cipher-grid"></div>
-      </div>
-    </section>
+      <div id="keyboard" class="keyboard" aria-label="On-screen keyboard"></div>
+    </div>
 
-    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <aside class="intel-col" aria-label="Alphabet and plugboard hints">
+      <section id="alphabet-panel" class="intel-card" aria-label="Live alphabet cipher reference">
+        <div class="intel-card-head">
+          <h2>Alphabet &amp; Rotor</h2>
+          <span id="cipher-pair-readout" class="cipher-pair-readout">R+1</span>
+        </div>
+        <div id="cipher-grid" class="cipher-grid" role="group" aria-label="Alphabet mapping plain letters to shifted lamp letters"></div>
+        <div class="intel-note">Top: guessed/plain letter · Bottom: active lamp shift</div>
+      </section>
 
-    <div id="board" class="board" aria-label="Guess board"></div>
-
-    <section id="debrief" class="debrief" aria-live="polite">
-      <div class="debrief-top">
-        <div id="debrief-heading" class="debrief-heading"></div>
-        <div id="debrief-countdown" class="debrief-countdown"></div>
-      </div>
-      <div id="debrief-cipher" class="debrief-cipher"></div>
-      <pre id="share-card" class="share-card"></pre>
-      <div class="debrief-actions">
-        <button id="copy-btn" class="primary-btn" type="button">Copy Share Card</button>
-        <button id="btn-practice" class="secondary-btn" type="button">Practice Skirmish</button>
-        <button id="btn-daily" class="secondary-btn" type="button" hidden>Back to Daily</button>
-      </div>
-    </section>
-
-    <div id="keyboard" class="keyboard" aria-label="On-screen keyboard"></div>
+      <section id="plugboard-panel" class="intel-card plug-card" aria-label="Plugboard hints">
+        <div class="intel-card-head">
+          <h2>Plugboard Hints</h2>
+          <div class="plug-filter" role="group" aria-label="Filter plugboard hints">
+            <button id="plug-filter-hits" class="filter-btn active" type="button" aria-pressed="true">Hits (0)</button>
+            <button id="plug-filter-all" class="filter-btn" type="button" aria-pressed="false">All (0)</button>
+          </div>
+        </div>
+        <div id="plug-list" class="plug-list" aria-live="polite"></div>
+      </section>
+    </aside>
   </main>
 
   <!-- How to Play Modal -->
@@ -129,11 +142,11 @@
         <p>Crack the 5-letter target word in <strong>6 transmissions</strong>. Tile colors match classic Wordle feedback:</p>
         <div class="example-row">
           <span class="mini-tile G">R</span>
-          <span><strong>Green</strong> — correct letter in the correct position.</span>
+          <span><strong>Green</strong> — correct letter, correct position.</span>
         </div>
         <div class="example-row">
           <span class="mini-tile Y">A</span>
-          <span><strong>Amber</strong> — letter is in the word, wrong position.</span>
+          <span><strong>Amber</strong> — correct letter, wrong position.</span>
         </div>
         <div class="example-row">
           <span class="mini-tile B">Z</span>
@@ -143,8 +156,9 @@
           <span class="mini-tile bulb-ex">T</span>
           <span><strong>Lampboard</strong> — each guess lights up enciphered by the active rotor offset <strong>R+N</strong>. No letter ever maps to itself.</span>
         </div>
+        <p><strong>Alphabet &amp; Plugboard Hints:</strong> The live <strong>A–Z</strong> reference updates as the rotor steps and reflects each letter's guess color. Every guess patches color-coded <strong>hint plugs</strong> showing the guessed letter, its rotor &amp; lamp output, its position, and whether it is the correct position, wrong position, or absent.</p>
         <p><strong>FIXED vs. DRIFT:</strong> In <strong>FIXED</strong> mode, the rotor stays locked all day. In <strong>DRIFT</strong> mode, the rotor advances <strong>+1</strong> after every valid guess.</p>
-        <p><strong>Intercept Crib:</strong> Stuck? Press <strong>Crib</strong> to intercept up to 2 enciphered target letters (shown at the current rotor shift). Open the <strong>Rotor Strip</strong> to decode them back to plaintext. Pure solves with 0 cribs earn a clean debrief stamp.</p>
+        <p><strong>Intercept Crib:</strong> Stuck? Press <strong>Crib</strong> to intercept up to 2 enciphered target letters (also added to the plugboard).</p>
       </div>
     </div>
   </div>
