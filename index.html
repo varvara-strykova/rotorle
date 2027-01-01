@@ -78,13 +78,18 @@
 
         <div class="telemetry-actions">
           <div class="intercept-group">
-            <span class="intercept-label">Intercept</span>
-            <div id="intercept-slots" class="intercept-slots" aria-label="Enciphered target intercept cribs"></div>
+            <span class="intercept-label">Coded Word</span>
+            <div id="intercept-slots" class="intercept-slots" aria-label="Enciphered target word to decode"></div>
           </div>
           <div class="telemetry-btns">
-            <button id="btn-crib" class="chip-btn" type="button" title="Reveal an enciphered letter of the target">Crib (2)</button>
+            <label class="rotor-guess-wrap" for="rotor-guess">
+              <span>Rotor</span>
+              <select id="rotor-guess" class="rotor-select" aria-label="Guess rotor offset"></select>
+            </label>
+            <button id="btn-crib" class="chip-btn" type="button" title="Reveal a coded target letter">Crib (2)</button>
           </div>
         </div>
+        <div id="rotor-feedback" class="rotor-feedback" aria-live="polite">Guess both the 5-letter word (any A–Z) and the rotor offset.</div>
       </section>
 
       <div id="toast" class="toast" role="status" aria-live="polite"></div>
@@ -115,7 +120,7 @@
           <span id="cipher-pair-readout" class="cipher-pair-readout">R+1</span>
         </div>
         <div id="cipher-grid" class="cipher-grid" role="group" aria-label="Alphabet mapping plain letters to shifted lamp letters"></div>
-        <div class="intel-note">Top: guessed/plain letter · Bottom: active lamp shift</div>
+        <div class="intel-note">Top: A–Z · Bottom: lamp shift (coded target slots stay hidden until unlocked)</div>
       </section>
 
       <section id="plugboard-panel" class="intel-card plug-card" aria-label="Plugboard hints">
@@ -139,7 +144,8 @@
         <button class="icon-btn" type="button" data-close="modal-help" aria-label="Close briefing">✕</button>
       </div>
       <div class="modal-body">
-        <p>Crack the 5-letter target word in <strong>6 transmissions</strong>. Tile colors match classic Wordle feedback:</p>
+        <p>You are given the <strong>Coded Word</strong> (enciphered with the active rotor offset, no self-mapping). Crack the 5-letter plaintext word <strong>and</strong> the rotor offset in <strong>6 transmissions</strong>.</p>
+        <p><strong>Any 5 letters allowed:</strong> Submit probes like <code>AAAAA</code> or real words to test shifts and letter feedback.</p>
         <div class="example-row">
           <span class="mini-tile G">R</span>
           <span><strong>Green</strong> — correct letter, correct position.</span>
@@ -154,11 +160,9 @@
         </div>
         <div class="example-row">
           <span class="mini-tile bulb-ex">T</span>
-          <span><strong>Lampboard</strong> — each guess lights up enciphered by the active rotor offset <strong>R+N</strong>. No letter ever maps to itself.</span>
+          <span><strong>Lampboard</strong> — each guess lights up enciphered by its rotor offset.</span>
         </div>
-        <p><strong>Alphabet &amp; Plugboard Hints:</strong> The live <strong>A–Z</strong> reference updates as the rotor steps and reflects each letter's guess color. Every guess patches color-coded <strong>hint plugs</strong> showing the guessed letter, its rotor &amp; lamp output, its position, and whether it is the correct position, wrong position, or absent.</p>
-        <p><strong>FIXED vs. DRIFT:</strong> In <strong>FIXED</strong> mode, the rotor stays locked all day. In <strong>DRIFT</strong> mode, the rotor advances <strong>+1</strong> after every valid guess.</p>
-        <p><strong>Intercept Crib:</strong> Stuck? Press <strong>Crib</strong> to intercept up to 2 enciphered target letters (also added to the plugboard).</p>
+        <p><strong>Masked Alphabet Strip:</strong> Letters belonging to the coded target are removed (<code>·</code>) from the bottom row of <strong>Alphabet &amp; Rotor</strong> until you unlock them via guesses or a <strong>Crib</strong>.</p>
       </div>
     </div>
   </div>
