@@ -72,12 +72,7 @@
     const rand = mulberry32(xmur3(seedKey)());
     const secret = WORDS[Math.floor(rand() * WORDS.length)];
     const baseShift = Math.floor(rand() * MAX_ROTOR) + 1;
-    const positions = [0, 1, 2, 3, 4];
-    for (let i = positions.length - 1; i > 0; i--) {
-      const j = Math.floor(rand() * (i + 1));
-      [positions[i], positions[j]] = [positions[j], positions[i]];
-    }
-    return { secret, baseShift, hintOrder: positions };
+    return { secret, baseShift, hintOrder: [0, 1, 2, 3, 4] };
   }
 
   function shiftLetter(ch, offset) {
@@ -282,7 +277,7 @@
   let secret = "RADAR";
   let baseShift = 1;
   let hintOrder = [0, 1, 2, 3, 4];
-  let hints = [];
+  let hints = []; // { pos, encoded, lamp, turn }
   let attempts = [];
   let current = "";
   let rotorGuess = 1;
@@ -332,7 +327,7 @@
       for (const ch of att.guess) guessed.add(ch);
     }
     for (const h of hints) {
-      guessed.add(h.plain);
+      guessed.add(h.encoded);
     }
     return guessed;
   }
@@ -384,7 +379,7 @@
         slot.className = "intercept-slot lit";
         slot.textContent = codedWord[i];
         slot.title = hintEntry
-          ? `${hintEntry.plain} → ${hintEntry.lamp}`
+          ? `${hintEntry.encoded} → ${hintEntry.lamp}`
           : `Coded target letter ${codedWord[i]}`;
         interceptEl.appendChild(slot);
       }
@@ -400,7 +395,7 @@
       const lastHint = hints[hints.length - 1];
       const lastAtt = attempts[attempts.length - 1];
       if (lastHint && (!lastAtt || lastHint.turn >= attempts.length)) {
-        rotorFeedbackEl.textContent = `Hint: ${lastHint.plain} → ${lastHint.lamp}`;
+        rotorFeedbackEl.textContent = `Hint: ${lastHint.encoded} → ${lastHint.lamp}`;
       } else if (!lastAtt) {
         rotorFeedbackEl.textContent = "Decode the intercept word (any 5 letters) and guess the rotor offset.";
       } else if (lastAtt.rotor_delta === 0) {
@@ -469,13 +464,13 @@
     hints.forEach((h, idx) => {
       plugs.push({
         type: "H",
-        letter: h.plain,
+        letter: h.encoded,
         lamp: h.lamp,
         pos: h.pos + 1,
         turn: `HINT ${idx + 1}`,
-        plainForHighlight: h.plain,
-        status: `${h.plain} → ${h.lamp}`,
-        meta: `<strong>${h.plain} → ${h.lamp}</strong>`
+        plainForHighlight: h.encoded,
+        status: `${h.encoded} → ${h.lamp}`,
+        meta: `Slot <strong>${h.pos + 1}</strong>`
       });
     });
 
@@ -500,7 +495,7 @@
       }
     });
 
-    const rank = { G: 0, Y: 1, H: 2, B: 3 };
+    const rank = { H: 0, G: 1, Y: 2, B: 3 };
     plugs.sort((a, b) => (rank[a.type] - rank[b.type]) || (a.pos - b.pos) || a.letter.localeCompare(b.letter));
     return plugs;
   }
@@ -537,7 +532,7 @@
       btn.setAttribute(
         "aria-label",
         p.type === "H"
-          ? `${p.letter} to ${p.lamp}`
+          ? `${p.letter} to ${p.lamp}, slot ${p.pos}`
           : `${p.letter} to ${p.lamp}, ${p.status}, position ${p.pos}`
       );
       btn.innerHTML =
@@ -801,17 +796,18 @@
     if (nextPos === undefined) return;
 
     const offset = activeOffset();
-    const plain = secret[nextPos];
-    const lamp = shiftLetter(plain, offset);
+    const codedWord = encipher(secret, offset);
+    const encoded = codedWord[nextPos];
+    const lamp = shiftLetter(encoded, offset);
     hints.push({
       pos: nextPos,
-      plain,
+      encoded,
       lamp,
       turn: attempts.length
     });
 
     playTone("hint");
-    showToast(`${plain} → ${lamp}`);
+    showToast(`${encoded} → ${lamp}`);
 
     renderTelemetry();
     renderCipherStrip();
