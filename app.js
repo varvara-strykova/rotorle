@@ -406,7 +406,7 @@
       const lastHint = hints[hints.length - 1];
       const lastAtt = attempts[attempts.length - 1];
       if (lastHint && (!lastAtt || lastHint.turn >= attempts.length)) {
-        rotorFeedbackEl.textContent = `Hint: ${lastHint.plain} → ${lastHint.lamp}.`;
+        rotorFeedbackEl.textContent = `Hint: ${lastHint.plain} → ${lastHint.lamp}`;
       } else if (!lastAtt) {
         rotorFeedbackEl.textContent = "Decode the intercept word (any 5 letters) and guess the rotor offset.";
       } else if (lastAtt.rotor_delta === 0) {
@@ -481,7 +481,7 @@
         turn: `HINT ${idx + 1}`,
         plainForHighlight: h.plain,
         status: `${h.plain} → ${h.lamp}`,
-        meta: `Slot <strong>${h.pos + 1}</strong> · <strong>${h.plain} → ${h.lamp}</strong>`
+        meta: `${h.plain} → ${h.lamp}`
       });
     });
 
@@ -542,7 +542,9 @@
       btn.className = `plug ${p.type === "H" ? "C" : p.type}` + (isSelected ? " selected" : "");
       btn.setAttribute(
         "aria-label",
-        `${p.letter} to ${p.lamp}, ${p.status}, position ${p.pos}`
+        p.type === "H"
+          ? `${p.letter} to ${p.lamp}`
+          : `${p.letter} to ${p.lamp}, ${p.status}, position ${p.pos}`
       );
       btn.innerHTML =
         `<span class="plug-socket" aria-hidden="true">` +
