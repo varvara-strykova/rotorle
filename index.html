@@ -15,7 +15,7 @@
     href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600;700&family=Oswald:wght@600;700&family=Special+Elite&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="./styles.css?v=3" />
+  <link rel="stylesheet" href="./styles.css?v=4" />
 </head>
 <body>
   <header class="app-header">
@@ -61,7 +61,7 @@
   <section class="page-info intro dossier" aria-labelledby="intro-title">
     <details id="intro-details" open>
       <summary><h2 id="intro-title">Crack today's cipher</h2></summary>
-      <p>ROTORLE is a daily word puzzle with a WWII signals-room twist, inspired by Wordle. You have six transmissions to decode the intercepted word and dial in the rotor offset (<strong>R+1</strong> to <strong>R+25</strong>). Any five-letter probe is allowed; green, amber and slate tiles score your plaintext letters. Play steady in <strong>Fixed</strong> mode, or try <strong>Drift</strong>, where the rotor advances after each guess.</p>
+      <p>ROTORLE is a WWII signals-room word puzzle inspired by Wordle. You have six transmissions to decode the intercepted word and dial in the rotor offset (<strong>R+1</strong> to <strong>R+25</strong>). Any five-letter probe is accepted; green, amber, and slate tiles score your plaintext letters. Play steady in <strong>Fixed</strong> mode, or switch to <strong>Drift</strong>, where the rotor advances after each guess.</p>
     </details>
   </section>
   <script>
@@ -130,7 +130,7 @@
           <span id="cipher-pair-readout" class="cipher-pair-readout">R+?</span>
         </div>
         <div id="cipher-grid" class="cipher-grid" role="group" aria-label="Alphabet mapping plain letters to shifted lamp letters"></div>
-        <div class="intel-note">Top: A–Z · Bottom: revealed only after guessing that letter</div>
+        <div class="intel-note">Top: A–Z · Bottom: rotated lamp letter (hidden until guessed)</div>
       </section>
 
       <section id="plugboard-panel" class="intel-card plug-card" aria-label="Plugboard hints">
@@ -150,51 +150,51 @@
     <h2 id="faq-title">FAQs</h2>
     <details>
       <summary>How do I play?</summary>
-      <p>Pick a rotor guess (<strong>R+1</strong> to <strong>R+25</strong>), type any five-letter probe, and press Enter. Green means the right letter in the right spot, amber means the letter is in the word elsewhere, and slate means it isn't there. You must match both the word and the rotor in six guesses.</p>
+      <p>Choose a rotor offset (<strong>R+1</strong> to <strong>R+25</strong>), enter any five-letter probe, and press Enter. Green means right letter and spot, amber means right letter elsewhere, and slate means absent. Match both word and rotor within six guesses.</p>
     </details>
     <details>
-      <summary>Do my guesses have to be dictionary words?</summary>
-      <p>No. Any five letters (A–Z) are accepted, so you can run diagnostic probes to test letters and shifts.</p>
+      <summary>Do guesses have to be dictionary words?</summary>
+      <p>No. Any five A–Z letters are accepted so you can run diagnostic probes.</p>
     </details>
     <details>
-      <summary>What are the lit letters under my tiles?</summary>
-      <p>That's the lampboard preview using your currently selected rotor offset. A letter never shifts to itself, and tile colors always judge the plaintext letters you typed.</p>
+      <summary>Why are the rotated lamp letters hidden in Alphabet &amp; Rotor?</summary>
+      <p>Each letter's post-rotation mapping stays masked (<code>·</code>) until you guess that letter (or finish the round), keeping the cipher chart from giving away shifts upfront.</p>
     </details>
     <details>
-      <summary>Why are the bottom letters in Alphabet &amp; Rotor hidden?</summary>
-      <p>Each letter's shifted lamp output stays masked (<code>·</code>) until you guess that letter, preventing you from reading the cipher straight off the chart.</p>
+      <summary>What are the lit bulbs under my tiles?</summary>
+      <p>They show your guess shifted by your selected rotor offset. A letter never shifts to itself, and tile colors always score your plaintext letters.</p>
     </details>
     <details>
-      <summary>What's the difference between Fixed and Drift?</summary>
-      <p>In Fixed, the rotor stays locked all day. In Drift, it advances by one after each guess. Each mode has its own daily puzzle and statistics.</p>
+      <summary>What is the difference between Fixed and Drift?</summary>
+      <p><strong>Fixed</strong> keeps the rotor locked all day; <strong>Drift</strong> advances it by +1 after each valid guess. Each mode tracks its own daily puzzle and stats.</p>
     </details>
     <details>
       <summary>What is a Crib?</summary>
-      <p>A hint that locks in up to two intercept slots and adds a crib plug to the Plugboard Hints log.</p>
+      <p>Up to two intercept hints per puzzle that lock in coded slots and log a crib plug in Plugboard Hints.</p>
     </details>
     <details>
-      <summary>What are the Plugboard Hints?</summary>
-      <p>A running log of what you've learned: each letter, its position, its guessed rotor &amp; lamp letter, and whether it scored. <strong>Hits</strong> shows useful clues, and <strong>All</strong> includes misses.</p>
+      <summary>What are Plugboard Hints?</summary>
+      <p>A filterable log of your clues—<strong>Hits</strong> for useful matches/cribs and <strong>All</strong> including misses—with rotor and lamp context.</p>
     </details>
     <details>
-      <summary>When is the next puzzle?</summary>
-      <p>At midnight, your local time.</p>
+      <summary>When does the next puzzle unlock?</summary>
+      <p>At midnight in your local time zone.</p>
     </details>
     <details>
-      <summary>Can I play more than once a day?</summary>
-      <p>Yes. Finish a daily puzzle and choose <strong>Practice Skirmish</strong>. Practice games don't count toward your stats.</p>
+      <summary>Can I replay after finishing?</summary>
+      <p>Yes—use <strong>Practice Skirmish</strong> for extra rounds without affecting daily statistics.</p>
     </details>
     <details>
       <summary>How do I share my result?</summary>
-      <p>Press <strong>Copy Share Card</strong>. It copies your score, mode, rotor match status, crib use, and colored grid without spoiling the word.</p>
+      <p>Click <strong>Copy Share Card</strong> to copy your mode, score, rotor match status, crib count, and emoji grid without spoiling the answer.</p>
     </details>
     <details>
-      <summary>Where are my stats saved?</summary>
-      <p>In your browser on this device. Clearing site data erases them.</p>
+      <summary>Where are stats stored?</summary>
+      <p>Locally in your browser on this device; clearing site data removes them.</p>
     </details>
     <details>
-      <summary>Is ROTORLE connected to The New York Times?</summary>
-      <p>No. It's an independent game inspired by Wordle and isn't affiliated with or endorsed by The New York Times.</p>
+      <summary>Is ROTORLE affiliated with The New York Times?</summary>
+      <p>No. It is an independent Wordle-inspired cipher game.</p>
     </details>
   </section>
 
@@ -248,7 +248,7 @@
     </div>
   </div>
 
-  <script src="./words.js?v=3"></script>
-  <script src="./app.js?v=3"></script>
+  <script src="./words.js?v=4"></script>
+  <script src="./app.js?v=4"></script>
 </body>
 </html>
