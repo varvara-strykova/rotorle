@@ -70,7 +70,7 @@
     };
   }
 
-  function dailyConfig(seedKey) {
+  function roundConfig(seedKey) {
     const rand = mulberry32(xmur3(seedKey)());
     const secret = WORDS[Math.floor(rand() * WORDS.length)];
     // Offset in 1..25 so no letter ever maps to itself
@@ -126,12 +126,12 @@
     return { ok: true };
   }
 
-  function buildShareCard({ dayISO, puzzleNum, mode, attempts, won, rotorMatched, cribsUsed, practice }) {
+  function buildShareCard({ dayISO, puzzleNum, roundNum, mode, attempts, won, rotorMatched, cribsUsed }) {
     const status = won ? `${attempts.length}/${MAX_GUESSES}` : `X/${MAX_GUESSES}`;
     const tag = mode === "drift" ? "DRIFT" : "FIXED";
     const rotorTag = rotorMatched ? "ROTOR✓" : "ROTOR✕";
     const cribTag = cribsUsed === 0 ? "0-CRIB" : `${cribsUsed} CRIB`;
-    const prefix = practice ? "ROTORLE PRACTICE" : `ROTORLE #${puzzleNum}`;
+    const prefix = `ROTORLE #${puzzleNum}.${roundNum}`;
     const emojiMap = { G: "🟩", Y: "🟨", B: "⬛" };
     const rows = attempts.map((a) => a.grades.map((g) => emojiMap[g]).join(""));
     return [`${prefix} (${dayISO}) · ${tag} · ${status} · ${rotorTag} · ${cribTag}`, ...rows].join("\n");
@@ -196,7 +196,7 @@
     }
   }
 
-  // Stats persistence
+  // Stats persistence (unlimited play — no 24h lock)
   function defaultStats() {
     return { played: 0, won: 0, streak: 0, maxStreak: 0, dist: [0, 0, 0, 0, 0, 0] };
   }
@@ -217,7 +217,7 @@
     }
   }
 
-  function recordDailyResult(m, won, guessCount) {
+  function recordResult(m, won, guessCount) {
     const s = loadStats(m);
     s.played += 1;
     if (won) {
@@ -277,19 +277,9 @@
   const distListEl = document.getElementById("dist-list");
   const statsCountdownEl = document.getElementById("stats-countdown");
 
-  dateSubEl.textContent = `#${PUZZLE_NUM} · ${TODAY} · DAILY CIPHER`;
-
-  if (rotorGuessEl) {
-    rotorGuessEl.innerHTML = Array.from({ length: MAX_ROTOR }, (_, i) => {
-      const n = i + 1;
-      return `<option value="${n}">R+${n}</option>`;
-    }).join("");
-  }
-
   // State
   let mode = "fixed";
-  let practice = false;
-  let practiceCounter = 0;
+  let roundCounter = 0;
   let secret = "RADAR";
   let baseShift = 1;
   let cribOrder = [0, 1, 2, 3, 4];
@@ -306,8 +296,8 @@
   let lastRevealRow = -1;
   let lastRotorTick = false;
 
-  function storageKey(m) {
-    return `rotorle:${TODAY}:${m}`;
+  function updateHeaderSub() {
+    dateSubEl.textContent = `#${PUZZLE_NUM} · ROUND ${roundCounter} · UNLIMITED`;
   }
 
   function showToast(msg, isError = false) {
@@ -351,8 +341,11 @@
   function renderTelemetry() {
     modeDescEl.textContent = mode === "drift"
       ? "Rotor advances +1 per valid guess"
-      : "Rotor locked for the day";
-    practiceBadgeEl.hidden = !practice;
+      : "Rotor locked for this round";
+    if (practiceBadgeEl) {
+      practiceBadgeEl.hidden = false;
+      practiceBadgeEl.textContent = "Unlimited play";
+    }
 
     const offset = gameOver ? finalOffset() : activeOffset();
     const codedWord = encipher(secret, offset);
@@ -662,26 +655,11 @@
     }
   }
 
-  function saveState(won, lost, shareCard) {
-    if (practice) return;
-    storageSet(storageKey(mode), JSON.stringify({
-      attempts,
-      cribs,
-      rotorGuess,
-      rotorMatched,
-      gameOver,
-      won,
-      lost,
-      shareCard
-    }));
-  }
-
   function showDebrief(won, shareCard) {
     debriefEl.classList.add("show");
-    const prefix = practice ? "Practice complete" : "";
     const off = finalOffset();
     debriefHeadingEl.textContent = won
-      ? `${prefix ? prefix + " · " : ""}Decrypted in ${attempts.length}/${MAX_GUESSES}`
+      ? `Decrypted in ${attempts.length}/${MAX_GUESSES}`
       : `Signal lost · Target: ${secret} (R+${off})`;
 
     debriefCipherEl.innerHTML =
@@ -690,13 +668,14 @@
       `<span>Coded: <strong>${encipher(secret, off)}</strong></span>`;
 
     shareEl.textContent = shareCard;
-    dailyBtn.hidden = !practice;
+    if (practiceBtn) practiceBtn.textContent = "Play Another";
+    if (dailyBtn) dailyBtn.hidden = true;
     updateCountdowns();
   }
 
-  function loadMode(nextMode, startPractice = false) {
+  function startNewRound(nextMode, announce = false) {
     mode = nextMode;
-    practice = startPractice;
+    roundCounter += 1;
     current = "";
     selectedPlain = null;
     lastRevealRow = -1;
@@ -705,52 +684,19 @@
     fixedBtn.classList.toggle("active", mode === "fixed");
     driftBtn.classList.toggle("active", mode === "drift");
 
-    if (practice) {
-      practiceCounter += 1;
-      const cfg = dailyConfig(`practice:${Date.now()}:${practiceCounter}:${mode}`);
-      secret = cfg.secret;
-      baseShift = cfg.baseShift;
-      cribOrder = cfg.cribOrder;
-      attempts = [];
-      cribs = [];
-      rotorGuess = 1;
-      rotorMatched = false;
-      gameOver = false;
-      debriefEl.classList.remove("show");
-      showToast(`Practice skirmish started (${mode.toUpperCase()}).`);
-    } else {
-      const cfg = dailyConfig(`${TODAY}:${mode}`);
-      secret = cfg.secret;
-      baseShift = cfg.baseShift;
-      cribOrder = cfg.cribOrder;
+    const cfg = roundConfig(`${TODAY}:${mode}:${roundCounter}:${Date.now()}:${Math.random()}`);
+    secret = cfg.secret;
+    baseShift = cfg.baseShift;
+    cribOrder = cfg.cribOrder;
+    attempts = [];
+    cribs = [];
+    rotorGuess = 1;
+    rotorMatched = false;
+    gameOver = false;
+    debriefEl.classList.remove("show");
 
-      let saved = null;
-      try {
-        saved = JSON.parse(storageGet(storageKey(mode)) || "null");
-      } catch {
-        saved = null;
-      }
-
-      if (saved) {
-        attempts = Array.isArray(saved.attempts) ? saved.attempts : [];
-        cribs = Array.isArray(saved.cribs) ? saved.cribs : [];
-        rotorGuess = Number(saved.rotorGuess) || 1;
-        rotorMatched = Boolean(saved.rotorMatched);
-        gameOver = Boolean(saved.gameOver);
-        if (gameOver && saved.shareCard) {
-          showDebrief(Boolean(saved.won), saved.shareCard);
-        } else {
-          debriefEl.classList.remove("show");
-        }
-      } else {
-        attempts = [];
-        cribs = [];
-        rotorGuess = 1;
-        rotorMatched = false;
-        gameOver = false;
-        debriefEl.classList.remove("show");
-      }
-    }
+    updateHeaderSub();
+    if (announce) showToast(`New ${mode.toUpperCase()} cipher ready (Round ${roundCounter}).`);
 
     updateKeyGrades();
     renderTelemetry();
@@ -805,22 +751,18 @@
       showToast(`Word matches! Adjust rotor guess (currently R+${rotorGuess}).`);
     }
 
-    const shareCard = gameOver
-      ? buildShareCard({
-          dayISO: TODAY,
-          puzzleNum: PUZZLE_NUM,
-          mode,
-          attempts,
-          won,
-          rotorMatched,
-          cribsUsed: cribs.length,
-          practice
-        })
-      : null;
-
-    saveState(won, lost, shareCard);
     if (gameOver) {
-      if (!practice) recordDailyResult(mode, won, attempts.length);
+      recordResult(mode, won, attempts.length);
+      const shareCard = buildShareCard({
+        dayISO: TODAY,
+        puzzleNum: PUZZLE_NUM,
+        roundNum: roundCounter,
+        mode,
+        attempts,
+        won,
+        rotorMatched,
+        cribsUsed: cribs.length
+      });
       showDebrief(won, shareCard);
     }
 
@@ -841,7 +783,6 @@
     const codedChar = encipher(secret, activeOffset())[nextPos];
     showToast(`Crib locked: coded slot ${nextPos + 1} is "${codedChar}".`);
 
-    saveState(false, false, null);
     renderTelemetry();
     renderCipherStrip();
     renderPlugboard();
@@ -925,21 +866,14 @@
     distListEl.innerHTML = s.dist.map((count, idx) => {
       const pct = Math.max(8, Math.round((count / maxDist) * 100));
       const lastAtt = attempts[attempts.length - 1];
-      const highlight = !practice && gameOver && mode === m && attempts.length === idx + 1 && lastAtt?.guess === secret && rotorMatched;
+      const highlight = gameOver && mode === m && attempts.length === idx + 1 && lastAtt?.guess === secret && rotorMatched;
       return `<div class="dist-row"><span>${idx + 1}</span><div class="dist-bar-wrap"><div class="dist-bar${highlight ? " hi" : ""}" style="width:${pct}%">${count}</div></div></div>`;
     }).join("");
   }
 
   function updateCountdowns() {
-    const now = new Date();
-    const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-    const sec = Math.max(0, Math.floor((next - now) / 1000));
-    const hh = String(Math.floor(sec / 3600)).padStart(2, "0");
-    const mm = String(Math.floor((sec % 3600) / 60)).padStart(2, "0");
-    const ss = String(sec % 60).padStart(2, "0");
-    const formatted = `${hh}:${mm}:${ss}`;
-    statsCountdownEl.textContent = formatted;
-    if (debriefCountdownEl) debriefCountdownEl.textContent = `Next cipher in ${formatted}`;
+    statsCountdownEl.textContent = "UNLIMITED";
+    if (debriefCountdownEl) debriefCountdownEl.textContent = "Unlimited rounds active";
   }
 
   // Event listeners
@@ -953,11 +887,11 @@
   }
   fixedBtn.addEventListener("click", (e) => {
     e.currentTarget.blur();
-    loadMode("fixed", false);
+    startNewRound("fixed", true);
   });
   driftBtn.addEventListener("click", (e) => {
     e.currentTarget.blur();
-    loadMode("drift", false);
+    startNewRound("drift", true);
   });
   cribBtn.addEventListener("click", (e) => {
     e.currentTarget.blur();
@@ -981,11 +915,11 @@
   });
   practiceBtn.addEventListener("click", (e) => {
     e.currentTarget.blur();
-    loadMode(mode, true);
+    startNewRound(mode, true);
   });
   dailyBtn.addEventListener("click", (e) => {
     e.currentTarget.blur();
-    loadMode(mode, false);
+    startNewRound(mode, true);
   });
   soundBtn.addEventListener("click", (e) => {
     e.currentTarget.blur();
@@ -1034,7 +968,6 @@
   });
 
   updateSoundUI();
-  loadMode("fixed", false);
+  startNewRound("fixed", false);
   updateCountdowns();
-  setInterval(updateCountdowns, 1000);
 })();
