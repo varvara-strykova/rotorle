@@ -6,7 +6,7 @@
     ? window.ROTORLE_WORDS
     : ["RADAR", "MINES", "SIGNS", "FLASH", "COAST", "RADIO", "RECON", "FLEET"];
   const MAX_GUESSES = 6;
-  const MAX_CRIBS = 2;
+  const MAX_HINTS = 2;
   const MAX_ROTOR = 25;
   const EPOCH_DATE = new Date(2026, 0, 1); // Puzzle #1 baseline
   const KB_ROWS = [
@@ -73,15 +73,13 @@
   function roundConfig(seedKey) {
     const rand = mulberry32(xmur3(seedKey)());
     const secret = WORDS[Math.floor(rand() * WORDS.length)];
-    // Offset in 1..25 so no letter ever maps to itself
     const baseShift = Math.floor(rand() * MAX_ROTOR) + 1;
-    // Pre-shuffled positions for deterministic intercept cribs
     const positions = [0, 1, 2, 3, 4];
     for (let i = positions.length - 1; i > 0; i--) {
       const j = Math.floor(rand() * (i + 1));
       [positions[i], positions[j]] = [positions[j], positions[i]];
     }
-    return { secret, baseShift, cribOrder: positions };
+    return { secret, baseShift, hintOrder: positions };
   }
 
   function shiftLetter(ch, offset) {
@@ -126,15 +124,15 @@
     return { ok: true };
   }
 
-  function buildShareCard({ dayISO, puzzleNum, roundNum, mode, attempts, won, rotorMatched, cribsUsed }) {
+  function buildShareCard({ dayISO, puzzleNum, roundNum, mode, attempts, won, rotorMatched, hintsUsed }) {
     const status = won ? `${attempts.length}/${MAX_GUESSES}` : `X/${MAX_GUESSES}`;
     const tag = mode === "drift" ? "DRIFT" : "FIXED";
     const rotorTag = rotorMatched ? "ROTOR✓" : "ROTOR✕";
-    const cribTag = cribsUsed === 0 ? "0-CRIB" : `${cribsUsed} CRIB`;
+    const hintTag = hintsUsed === 0 ? "0-HINT" : `${hintsUsed} HINT`;
     const prefix = `ROTORLE #${puzzleNum}.${roundNum}`;
     const emojiMap = { G: "🟩", Y: "🟨", B: "⬛" };
     const rows = attempts.map((a) => a.grades.map((g) => emojiMap[g]).join(""));
-    return [`${prefix} (${dayISO}) · ${tag} · ${status} · ${rotorTag} · ${cribTag}`, ...rows].join("\n");
+    return [`${prefix} (${dayISO}) · ${tag} · ${status} · ${rotorTag} · ${hintTag}`, ...rows].join("\n");
   }
 
   // Lightweight Web Audio mechanical sound engine
@@ -173,7 +171,7 @@
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
         osc.start(now);
         osc.stop(now + 0.11);
-      } else if (type === "crib") {
+      } else if (type === "hint") {
         osc.type = "sine";
         osc.frequency.setValueAtTime(520, now);
         osc.frequency.exponentialRampToValueAtTime(780, now + 0.11);
@@ -245,7 +243,7 @@
   const rotorGuessEl = document.getElementById("rotor-guess");
   const rotorFeedbackEl = document.getElementById("rotor-feedback");
   const interceptEl = document.getElementById("intercept-slots");
-  const cribBtn = document.getElementById("btn-crib");
+  const hintBtn = document.getElementById("btn-crib");
   const cipherGridEl = document.getElementById("cipher-grid");
   const cipherPairEl = document.getElementById("cipher-pair-readout");
   const plugListEl = document.getElementById("plug-list");
@@ -289,8 +287,8 @@
   let roundCounter = 0;
   let secret = "RADAR";
   let baseShift = 1;
-  let cribOrder = [0, 1, 2, 3, 4];
-  let cribs = [];
+  let hintOrder = [0, 1, 2, 3, 4];
+  let hints = []; // { pos, plain, lamp, offset }
   let attempts = [];
   let current = "";
   let rotorGuess = 1;
@@ -317,7 +315,7 @@
     showToast._t = setTimeout(() => {
       toastEl.textContent = "";
       toastEl.classList.remove("error");
-    }, 2400);
+    }, 2800);
   }
 
   function activeOffset() {
@@ -338,6 +336,9 @@
     }
     for (const att of attempts) {
       for (const ch of att.guess) guessed.add(ch);
+    }
+    for (const h of hints) {
+      guessed.add(h.plain);
     }
     return guessed;
   }
@@ -385,25 +386,28 @@
       interceptEl.innerHTML = "";
       for (let i = 0; i < 5; i++) {
         const slot = document.createElement("span");
-        const isCrib = cribs.includes(i);
+        const hintEntry = hints.find((h) => h.pos === i);
         slot.className = "intercept-slot lit";
         slot.textContent = codedWord[i];
-        slot.title = isCrib
-          ? `Cribbed coded slot ${i + 1}: ${codedWord[i]}`
+        slot.title = hintEntry
+          ? `Hint slot ${i + 1}: ${hintEntry.plain} → ${hintEntry.lamp} (R+${hintEntry.offset})`
           : `Coded target letter ${codedWord[i]}`;
         interceptEl.appendChild(slot);
       }
     }
 
-    const remaining = MAX_CRIBS - cribs.length;
-    if (cribBtn) {
-      cribBtn.textContent = `Crib (${remaining})`;
-      cribBtn.disabled = gameOver || remaining <= 0;
+    const remaining = MAX_HINTS - hints.length;
+    if (hintBtn) {
+      hintBtn.textContent = `Hint (${remaining})`;
+      hintBtn.disabled = gameOver || remaining <= 0;
     }
 
     if (rotorFeedbackEl) {
+      const lastHint = hints[hints.length - 1];
       const lastAtt = attempts[attempts.length - 1];
-      if (!lastAtt) {
+      if (lastHint && (!lastAtt || lastHint.turn >= attempts.length)) {
+        rotorFeedbackEl.textContent = `Hint: ${lastHint.plain} corresponds to ${lastHint.lamp} at R+${lastHint.offset} (slot ${lastHint.pos + 1}).`;
+      } else if (!lastAtt) {
         rotorFeedbackEl.textContent = "Decode the intercept word (any 5 letters) and guess the rotor offset.";
       } else if (lastAtt.rotor_delta === 0) {
         rotorFeedbackEl.textContent = `Rotor R+${lastAtt.rotor_guess} is EXACT.`;
@@ -417,7 +421,7 @@
   function gradeLabel(g) {
     if (g === "G") return "Correct position";
     if (g === "Y") return "Correct letter, wrong position";
-    if (g === "C") return "Intercept crib";
+    if (g === "H") return "Rotor hint";
     return "Not in word";
   }
 
@@ -467,23 +471,20 @@
   function collectPlugHints() {
     const plugs = [];
     const seen = new Set();
-    const curOff = gameOver ? finalOffset() : activeOffset();
-    const codedWord = encipher(secret, curOff);
 
-    for (const pos of cribs) {
-      const lamp = codedWord[pos];
+    hints.forEach((h, idx) => {
       plugs.push({
-        type: "C",
-        letter: lamp,
-        lamp,
-        rotor: "?",
-        pos: pos + 1,
-        turn: "CRIB",
-        plainForHighlight: gameOver ? secret[pos] : null,
-        status: "Intercept crib",
-        meta: `Coded slot <strong>${pos + 1}</strong> · Lamp <strong>${lamp}</strong>`
+        type: "H",
+        letter: h.plain,
+        lamp: h.lamp,
+        rotor: h.offset,
+        pos: h.pos + 1,
+        turn: `HINT ${idx + 1}`,
+        plainForHighlight: h.plain,
+        status: `${h.plain} → ${h.lamp}`,
+        meta: `Slot <strong>${h.pos + 1}</strong> · Rotor R+<strong>${h.offset}</strong>`
       });
-    }
+    });
 
     attempts.forEach((att, rIdx) => {
       for (let c = 0; c < 5; c++) {
@@ -507,7 +508,7 @@
       }
     });
 
-    const rank = { G: 0, Y: 1, C: 2, B: 3 };
+    const rank = { G: 0, Y: 1, H: 2, B: 3 };
     plugs.sort((a, b) => (rank[a.type] - rank[b.type]) || (a.pos - b.pos) || a.letter.localeCompare(b.letter));
     return plugs;
   }
@@ -531,7 +532,7 @@
       empty.className = "plug-empty";
       empty.textContent = allPlugs.length
         ? "No matching letter hits yet. Switch to All to inspect absent plugs."
-        : "Submit a guess or reveal a crib to patch hint plugs showing each letter, rotor, and position.";
+        : "Submit a guess or use a Hint to log letter shifts and positions.";
       plugListEl.appendChild(empty);
       return;
     }
@@ -540,10 +541,10 @@
       const btn = document.createElement("button");
       btn.type = "button";
       const isSelected = Boolean(selectedPlain && p.plainForHighlight === selectedPlain);
-      btn.className = `plug ${p.type}` + (isSelected ? " selected" : "");
+      btn.className = `plug ${p.type === "H" ? "C" : p.type}` + (isSelected ? " selected" : "");
       btn.setAttribute(
         "aria-label",
-        `${p.letter}, ${p.status}, position ${p.pos}, rotor R+${p.rotor}${p.type === "C" ? "" : ` shifting to ${p.lamp}`}`
+        `${p.letter} corresponds to ${p.lamp} at R+${p.rotor}, ${p.status}, position ${p.pos}`
       );
       btn.innerHTML =
         `<span class="plug-socket" aria-hidden="true">` +
@@ -712,9 +713,9 @@
     const cfg = roundConfig(`${TODAY}:${mode}:${roundCounter}:${Date.now()}:${Math.random()}`);
     secret = cfg.secret;
     baseShift = cfg.baseShift;
-    cribOrder = cfg.cribOrder;
+    hintOrder = cfg.hintOrder;
+    hints = [];
     attempts = [];
-    cribs = [];
     rotorGuess = 1;
     rotorMatched = false;
     gameOver = false;
@@ -787,7 +788,7 @@
         attempts,
         won,
         rotorMatched,
-        cribsUsed: cribs.length
+        hintsUsed: hints.length
       });
       showDebrief(won, shareCard);
     }
@@ -800,14 +801,24 @@
     renderKeyboard();
   }
 
-  function revealCrib() {
-    if (gameOver || cribs.length >= MAX_CRIBS) return;
-    const nextPos = cribOrder.find((pos) => !cribs.includes(pos));
+  function revealHint() {
+    if (gameOver || hints.length >= MAX_HINTS) return;
+    const nextPos = hintOrder.find((pos) => !hints.some((h) => h.pos === pos));
     if (nextPos === undefined) return;
-    cribs.push(nextPos);
-    playTone("crib");
-    const codedChar = encipher(secret, activeOffset())[nextPos];
-    showToast(`Crib locked: coded slot ${nextPos + 1} is "${codedChar}".`);
+
+    const offset = activeOffset();
+    const plain = secret[nextPos];
+    const lamp = shiftLetter(plain, offset);
+    hints.push({
+      pos: nextPos,
+      plain,
+      lamp,
+      offset,
+      turn: attempts.length
+    });
+
+    playTone("hint");
+    showToast(`Hint: ${plain} corresponds to ${lamp} at R+${offset} (slot ${nextPos + 1}).`);
 
     renderTelemetry();
     renderCipherStrip();
@@ -934,10 +945,10 @@
       startNewRound("drift", true);
     });
   }
-  if (cribBtn) {
-    cribBtn.addEventListener("click", (e) => {
+  if (hintBtn) {
+    hintBtn.addEventListener("click", (e) => {
       e.currentTarget.blur();
-      revealCrib();
+      revealHint();
     });
   }
   if (plugFilterHitsBtn) {
