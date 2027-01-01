@@ -559,7 +559,7 @@
     }
   }
 
-  function renderBoard() {
+function renderBoard() {
     if (!boardEl) return;
     boardEl.innerHTML = "";
 
@@ -571,8 +571,6 @@
 
       const tiles = document.createElement("div");
       tiles.className = "tiles";
-      const lamps = document.createElement("div");
-      lamps.className = "lamp-grid";
 
       const att = attempts[r];
       const animateRow = r === lastRevealRow;
@@ -580,10 +578,6 @@
       for (let c = 0; c < 5; c++) {
         const tile = document.createElement("div");
         tile.className = "tile";
-        const lampCell = document.createElement("div");
-        lampCell.className = "lamp-cell";
-        const bulb = document.createElement("span");
-        bulb.className = "bulb";
 
         if (att) {
           tile.textContent = att.guess[c];
@@ -591,25 +585,17 @@
           if (selectedPlain && att.guess[c] === selectedPlain) {
             tile.classList.add("matched-letter");
           }
-          bulb.textContent = att.lamp[c];
-          bulb.classList.add("lit");
           if (animateRow) {
             tile.classList.add("reveal");
             tile.style.animationDelay = `${c * 75}ms`;
-            bulb.classList.add("ignite");
-            bulb.style.animationDelay = `${c * 75 + 110}ms`;
           }
-          lampCell.appendChild(bulb);
         } else {
           const ch = isCurrentRow ? (current[c] || "") : "";
           tile.textContent = ch;
           if (ch) tile.classList.add("filled");
-          bulb.textContent = ch ? shiftLetter(ch, rotorGuess) : "·";
-          lampCell.appendChild(bulb);
         }
 
         tiles.appendChild(tile);
-        lamps.appendChild(lampCell);
       }
 
       const meta = document.createElement("div");
@@ -624,7 +610,6 @@
       }
 
       wrap.appendChild(tiles);
-      wrap.appendChild(lamps);
       wrap.appendChild(meta);
       boardEl.appendChild(wrap);
     }
