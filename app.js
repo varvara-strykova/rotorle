@@ -1,0 +1,859 @@
+(() => {
+  "use strict";
+
+  const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  const WORDS = Array.isArray(window.ROTORLE_WORDS) && window.ROTORLE_WORDS.length
+    ? window.ROTORLE_WORDS
+    : ["RADAR", "MINES", "SIGNS", "FLASH", "COAST", "RADIO", "RECON", "FLEET"];
+  const WORD_SET = new Set(WORDS);
+  const MAX_GUESSES = 6;
+  const MAX_CRIBS = 2;
+  const EPOCH_DATE = new Date(2026, 0, 1); // Puzzle #1 baseline
+  const KB_ROWS = [
+    ["Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P"],
+    ["A", "S", "D", "F", "G", "H", "J", "K", "L"],
+    ["ENTER", "Z", "X", "C", "V", "B", "N", "M", "DEL"]
+  ];
+
+  // Safe storage helpers
+  function storageGet(key) {
+    try {
+      return window.localStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  }
+
+  function storageSet(key, value) {
+    try {
+      window.localStorage.setItem(key, value);
+    } catch {
+      // Ignore storage quota / privacy mode errors
+    }
+  }
+
+  function localDateISO(date = new Date()) {
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, "0");
+    const d = String(date.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  }
+
+  function puzzleNumberFor(dayISO) {
+    const [y, m, d] = dayISO.split("-").map(Number);
+    const local = new Date(y, m - 1, d);
+    const diff = Math.round((local - EPOCH_DATE) / 86400000);
+    return Math.max(1, diff + 1);
+  }
+
+  // Deterministic 32-bit hash + Mulberry32 PRNG
+  function xmur3(str) {
+    let h = 1779033703 ^ str.length;
+    for (let i = 0; i < str.length; i++) {
+      h = Math.imul(h ^ str.charCodeAt(i), 3432918353);
+      h = (h << 13) | (h >>> 19);
+    }
+    return () => {
+      h = Math.imul(h ^ (h >>> 16), 2246822507);
+      h = Math.imul(h ^ (h >>> 13), 3266489909);
+      return (h ^= h >>> 16) >>> 0;
+    };
+  }
+
+  function mulberry32(seed) {
+    let s = seed >>> 0;
+    return () => {
+      let t = (s += 0x6d2b79f5);
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function dailyConfig(seedKey) {
+    const rand = mulberry32(xmur3(seedKey)());
+    const secret = WORDS[Math.floor(rand() * WORDS.length)];
+    // Offset in 1..13 so no letter ever maps to itself (reflector-inspired)
+    const baseShift = Math.floor(rand() * 13) + 1;
+    // Pre-shuffled positions for deterministic intercept cribs
+    const positions = [0, 1, 2, 3, 4];
+    for (let i = positions.length - 1; i > 0; i--) {
+      const j = Math.floor(rand() * (i + 1));
+      [positions[i], positions[j]] = [positions[j], positions[i]];
+    }
+    return { secret, baseShift, cribOrder: positions };
+  }
+
+  function shiftLetter(ch, offset) {
+    const idx = (ALPHABET.indexOf(ch) + offset) % 26;
+    return ALPHABET[(idx + 26) % 26];
+  }
+
+  function encipher(word, offset) {
+    return [...word].map((ch) => shiftLetter(ch, offset)).join("");
+  }
+
+  function rotorOffsetForTurn(baseShift, turn, drift) {
+    const raw = drift ? (baseShift + turn - 1) % 26 : baseShift % 26;
+    // Keep offset non-zero in Drift so a letter never maps to itself
+    return raw === 0 ? 1 : raw;
+  }
+
+  function scoreWordle(guess, secret) {
+    const result = ["B", "B", "B", "B", "B"];
+    const remaining = {};
+
+    for (let i = 0; i < 5; i++) {
+      if (guess[i] === secret[i]) {
+        result[i] = "G";
+      } else {
+        remaining[secret[i]] = (remaining[secret[i]] || 0) + 1;
+      }
+    }
+    for (let i = 0; i < 5; i++) {
+      if (result[i] === "B" && (remaining[guess[i]] || 0) > 0) {
+        result[i] = "Y";
+        remaining[guess[i]] -= 1;
+      }
+    }
+    return result;
+  }
+
+  function isReasonableGuess(word) {
+    if (!/^[A-Z]{5}$/.test(word)) {
+      return { ok: false, msg: "Enter 5 letters (A–Z)." };
+    }
+    if (WORD_SET.has(word)) return { ok: true };
+    if (/(.)\1\1/.test(word)) {
+      return { ok: false, msg: "Signal rejected: repeated triple letter." };
+    }
+    const counts = {};
+    for (const ch of word) counts[ch] = (counts[ch] || 0) + 1;
+    if (Math.max(...Object.values(counts)) >= 4) {
+      return { ok: false, msg: "Signal rejected: too few unique letters." };
+    }
+    if (!/[AEIOUY]/.test(word)) {
+      return { ok: false, msg: "Signal rejected: include at least one vowel." };
+    }
+    return { ok: true };
+  }
+
+  function buildShareCard({ dayISO, puzzleNum, mode, attempts, won, cribsUsed, practice }) {
+    const status = won ? `${attempts.length}/${MAX_GUESSES}` : `X/${MAX_GUESSES}`;
+    const tag = mode === "drift" ? "DRIFT" : "FIXED";
+    const cribTag = cribsUsed === 0 ? "0-CRIB" : `${cribsUsed} CRIB`;
+    const prefix = practice ? "ROTORLE PRACTICE" : `ROTORLE #${puzzleNum}`;
+    const emojiMap = { G: "🟩", Y: "🟨", B: "⬛" };
+    const rows = attempts.map((a) => a.grades.map((g) => emojiMap[g]).join(""));
+    return [`${prefix} (${dayISO}) · ${tag} · ${status} · ${cribTag}`, ...rows].join("\n");
+  }
+
+  // Lightweight Web Audio mechanical sound engine
+  let audioCtx = null;
+  let soundEnabled = storageGet("rotorle:sound") !== "0";
+
+  function playTone(type) {
+    if (!soundEnabled) return;
+    try {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        audioCtx = new Ctx();
+      }
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const now = audioCtx.currentTime;
+
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      if (type === "key") {
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(190, now);
+        osc.frequency.exponentialRampToValueAtTime(90, now + 0.035);
+        gain.gain.setValueAtTime(0.05, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+        osc.start(now);
+        osc.stop(now + 0.045);
+      } else if (type === "submit") {
+        osc.type = "square";
+        osc.frequency.setValueAtTime(140, now);
+        osc.frequency.exponentialRampToValueAtTime(75, now + 0.09);
+        gain.gain.setValueAtTime(0.045, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+        osc.start(now);
+        osc.stop(now + 0.11);
+      } else if (type === "crib") {
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(780, now + 0.11);
+        gain.gain.setValueAtTime(0.05, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+        osc.start(now);
+        osc.stop(now + 0.17);
+      } else if (type === "win") {
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(440, now);
+        osc.frequency.setValueAtTime(554.37, now + 0.09);
+        osc.frequency.setValueAtTime(659.25, now + 0.18);
+        gain.gain.setValueAtTime(0.055, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+        osc.start(now);
+        osc.stop(now + 0.44);
+      }
+    } catch {
+      // Audio unavailable
+    }
+  }
+
+  // Stats persistence
+  function defaultStats() {
+    return { played: 0, won: 0, streak: 0, maxStreak: 0, dist: [0, 0, 0, 0, 0, 0] };
+  }
+
+  function loadStats(m) {
+    try {
+      const parsed = JSON.parse(storageGet(`rotorle:stats:${m}`) || "null");
+      if (!parsed) return defaultStats();
+      return {
+        played: Number(parsed.played) || 0,
+        won: Number(parsed.won) || 0,
+        streak: Number(parsed.streak) || 0,
+        maxStreak: Number(parsed.maxStreak) || 0,
+        dist: Array.isArray(parsed.dist) && parsed.dist.length === 6 ? parsed.dist : [0, 0, 0, 0, 0, 0]
+      };
+    } catch {
+      return defaultStats();
+    }
+  }
+
+  function recordDailyResult(m, won, guessCount) {
+    const s = loadStats(m);
+    s.played += 1;
+    if (won) {
+      s.won += 1;
+      s.streak += 1;
+      s.maxStreak = Math.max(s.maxStreak, s.streak);
+      if (guessCount >= 1 && guessCount <= 6) s.dist[guessCount - 1] += 1;
+    } else {
+      s.streak = 0;
+    }
+    storageSet(`rotorle:stats:${m}`, JSON.stringify(s));
+  }
+
+  // DOM refs
+  const TODAY = localDateISO();
+  const PUZZLE_NUM = puzzleNumberFor(TODAY);
+
+  const dateSubEl = document.getElementById("date-sub");
+  const modeDescEl = document.getElementById("mode-desc");
+  const practiceBadgeEl = document.getElementById("practice-badge");
+  const drum1El = document.getElementById("drum-1");
+  const drum2El = document.getElementById("drum-2");
+  const drum3El = document.getElementById("drum-3");
+  const rotorEl = document.getElementById("rotor-readout");
+  const interceptEl = document.getElementById("intercept-slots");
+  const cribBtn = document.getElementById("btn-crib");
+  const stripBtn = document.getElementById("btn-strip");
+  const cipherDrawer = document.getElementById("cipher-drawer");
+  const cipherGridEl = document.getElementById("cipher-grid");
+  const cipherPairEl = document.getElementById("cipher-pair-readout");
+  const toastEl = document.getElementById("toast");
+  const boardEl = document.getElementById("board");
+  const kbEl = document.getElementById("keyboard");
+  const debriefEl = document.getElementById("debrief");
+  const debriefHeadingEl = document.getElementById("debrief-heading");
+  const debriefCountdownEl = document.getElementById("debrief-countdown");
+  const debriefCipherEl = document.getElementById("debrief-cipher");
+  const shareEl = document.getElementById("share-card");
+  const copyBtn = document.getElementById("copy-btn");
+  const practiceBtn = document.getElementById("btn-practice");
+  const dailyBtn = document.getElementById("btn-daily");
+  const soundBtn = document.getElementById("btn-sound");
+  const soundOnIcon = document.getElementById("icon-sound-on");
+  const soundOffIcon = document.getElementById("icon-sound-off");
+  const fixedBtn = document.getElementById("btn-fixed");
+  const driftBtn = document.getElementById("btn-drift");
+  const statsBtn = document.getElementById("btn-stats");
+  const helpBtn = document.getElementById("btn-help");
+  const helpModal = document.getElementById("modal-help");
+  const statsModal = document.getElementById("modal-stats");
+  const statTabFixed = document.getElementById("stat-tab-fixed");
+  const statTabDrift = document.getElementById("stat-tab-drift");
+  const statKpisEl = document.getElementById("stat-kpis");
+  const distListEl = document.getElementById("dist-list");
+  const statsCountdownEl = document.getElementById("stats-countdown");
+
+  dateSubEl.textContent = `#${PUZZLE_NUM} · ${TODAY} · DAILY CIPHER`;
+
+  // State
+  let mode = "fixed";
+  let practice = false;
+  let practiceCounter = 0;
+  let secret = "RADAR";
+  let baseShift = 1;
+  let cribOrder = [0, 1, 2, 3, 4];
+  let cribs = []; // revealed target letter indices
+  let attempts = [];
+  let current = "";
+  let gameOver = false;
+  let keyGrades = {};
+  let selectedPlain = null;
+  let stripOpen = false;
+  let statsMode = "fixed";
+  let lastRevealRow = -1;
+  let lastRotorTick = false;
+
+  function storageKey(m) {
+    return `rotorle:${TODAY}:${m}`;
+  }
+
+  function showToast(msg, isError = false) {
+    toastEl.textContent = msg;
+    toastEl.classList.toggle("error", isError);
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => {
+      toastEl.textContent = "";
+      toastEl.classList.remove("error");
+    }, 2400);
+  }
+
+  function activeOffset() {
+    const turn = Math.min(attempts.length + 1, MAX_GUESSES);
+    return rotorOffsetForTurn(baseShift, turn, mode === "drift");
+  }
+
+  function finalOffset() {
+    const turn = Math.max(1, attempts.length);
+    return rotorOffsetForTurn(baseShift, turn, mode === "drift");
+  }
+
+  function updateSoundUI() {
+    soundBtn.setAttribute("aria-pressed", String(soundEnabled));
+    soundOnIcon.hidden = !soundEnabled;
+    soundOffIcon.hidden = soundEnabled;
+  }
+
+  function renderTelemetry() {
+    modeDescEl.textContent = mode === "drift"
+      ? "Rotor advances +1 per valid guess"
+      : "Rotor locked for the day";
+    practiceBadgeEl.hidden = !practice;
+
+    const offset = gameOver ? finalOffset() : activeOffset();
+    const padded = String(offset).padStart(2, "0");
+    drum1El.textContent = mode === "drift" ? "II" : "I";
+    drum2El.textContent = padded[0];
+    drum3El.textContent = padded[1];
+
+    if (lastRotorTick) {
+      drum3El.classList.remove("tick");
+      void drum3El.offsetWidth;
+      drum3El.classList.add("tick");
+      lastRotorTick = false;
+    }
+
+    rotorEl.textContent = gameOver ? `R+${offset}` : `R+${offset}`;
+
+    // Intercept crib slots
+    interceptEl.innerHTML = "";
+    const dispOffset = gameOver ? finalOffset() : activeOffset();
+    for (let i = 0; i < 5; i++) {
+      const slot = document.createElement("span");
+      slot.className = "intercept-slot";
+      if (cribs.includes(i) || gameOver) {
+        slot.textContent = shiftLetter(secret[i], dispOffset);
+        slot.classList.add("lit");
+        slot.title = `Position ${i + 1} enciphered at R+${dispOffset}`;
+      } else {
+        slot.textContent = "·";
+      }
+      interceptEl.appendChild(slot);
+    }
+
+    const remaining = MAX_CRIBS - cribs.length;
+    cribBtn.textContent = `Crib (${remaining})`;
+    cribBtn.disabled = gameOver || remaining <= 0;
+  }
+
+  function renderCipherStrip() {
+    const offset = gameOver ? finalOffset() : activeOffset();
+    cipherDrawer.hidden = !stripOpen;
+    stripBtn.classList.toggle("active", stripOpen);
+    stripBtn.setAttribute("aria-expanded", String(stripOpen));
+
+    if (selectedPlain) {
+      const out = shiftLetter(selectedPlain, offset);
+      cipherPairEl.textContent = `R+${offset} · ${selectedPlain} → ${out}`;
+    } else {
+      cipherPairEl.textContent = `R+${offset}`;
+    }
+
+    cipherGridEl.innerHTML = "";
+    for (const ch of ALPHABET) {
+      const cell = document.createElement("button");
+      cell.type = "button";
+      cell.className = "cipher-cell" + (selectedPlain === ch ? " selected" : "");
+      cell.innerHTML = `<span class="c-plain">${ch}</span><span class="c-lamp">${shiftLetter(ch, offset)}</span>`;
+      cell.setAttribute("aria-label", `${ch} shifts to ${shiftLetter(ch, offset)}`);
+      cell.addEventListener("click", () => {
+        selectedPlain = selectedPlain === ch ? null : ch;
+        playTone("key");
+        renderCipherStrip();
+      });
+      cipherGridEl.appendChild(cell);
+    }
+  }
+
+  function renderBoard() {
+    boardEl.innerHTML = "";
+    const curOff = activeOffset();
+
+    for (let r = 0; r < MAX_GUESSES; r++) {
+      const wrap = document.createElement("div");
+      const isCurrentRow = r === attempts.length && !gameOver;
+      wrap.className = "row-wrap" + (isCurrentRow ? " current" : "");
+      wrap.dataset.row = String(r);
+
+      const tiles = document.createElement("div");
+      tiles.className = "tiles";
+      const lamps = document.createElement("div");
+      lamps.className = "lamp-grid";
+
+      const att = attempts[r];
+      const animateRow = r === lastRevealRow;
+
+      for (let c = 0; c < 5; c++) {
+        const tile = document.createElement("div");
+        tile.className = "tile";
+        const lampCell = document.createElement("div");
+        lampCell.className = "lamp-cell";
+        const bulb = document.createElement("span");
+        bulb.className = "bulb";
+
+        if (att) {
+          tile.textContent = att.guess[c];
+          tile.classList.add(att.grades[c]);
+          bulb.textContent = att.lamp[c];
+          bulb.classList.add("lit");
+          if (animateRow) {
+            tile.classList.add("reveal");
+            tile.style.animationDelay = `${c * 75}ms`;
+            bulb.classList.add("ignite");
+            bulb.style.animationDelay = `${c * 75 + 110}ms`;
+          }
+          lampCell.appendChild(bulb);
+        } else {
+          const ch = isCurrentRow ? (current[c] || "") : "";
+          tile.textContent = ch;
+          if (ch) tile.classList.add("filled");
+          bulb.textContent = ch ? shiftLetter(ch, curOff) : "·";
+          lampCell.appendChild(bulb);
+        }
+
+        tiles.appendChild(tile);
+        lamps.appendChild(lampCell);
+      }
+
+      const meta = document.createElement("div");
+      meta.className = "row-meta" + (isCurrentRow ? " active" : "");
+      if (att) {
+        meta.innerHTML = `<span class="meta-label">Rotor</span><span class="meta-rotor">R+${att.rotor_offset}</span>`;
+      } else if (isCurrentRow) {
+        meta.innerHTML = `<span class="meta-label">Rotor</span><span class="meta-rotor">R+${curOff}</span>`;
+      } else {
+        meta.innerHTML = `<span class="meta-label">T${r + 1}</span>`;
+      }
+
+      wrap.appendChild(tiles);
+      wrap.appendChild(lamps);
+      wrap.appendChild(meta);
+      boardEl.appendChild(wrap);
+    }
+
+    lastRevealRow = -1;
+  }
+
+  function updateKeyGrades() {
+    const rank = { B: 1, Y: 2, G: 3 };
+    keyGrades = {};
+    for (const att of attempts) {
+      for (let i = 0; i < 5; i++) {
+        const ch = att.guess[i];
+        const g = att.grades[i];
+        if ((rank[g] || 0) > (rank[keyGrades[ch]] || 0)) keyGrades[ch] = g;
+      }
+    }
+  }
+
+  function renderKeyboard() {
+    kbEl.innerHTML = "";
+    for (const row of KB_ROWS) {
+      const rowEl = document.createElement("div");
+      rowEl.className = "kb-row";
+      for (const k of row) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "key" + (k.length > 1 ? " wide" : "");
+        btn.textContent = k;
+        btn.setAttribute("aria-label", k === "DEL" ? "Delete letter" : k === "ENTER" ? "Submit guess" : k);
+        if (keyGrades[k]) btn.classList.add(keyGrades[k]);
+        btn.addEventListener("click", (e) => {
+          e.currentTarget.blur();
+          handleKey(k);
+        });
+        rowEl.appendChild(btn);
+      }
+      kbEl.appendChild(rowEl);
+    }
+  }
+
+  function saveState(won, lost, shareCard) {
+    if (practice) return;
+    storageSet(storageKey(mode), JSON.stringify({
+      attempts,
+      cribs,
+      gameOver,
+      won,
+      lost,
+      shareCard
+    }));
+  }
+
+  function showDebrief(won, shareCard) {
+    debriefEl.classList.add("show");
+    const prefix = practice ? "Practice complete" : "";
+    debriefHeadingEl.textContent = won
+      ? `${prefix ? prefix + " · " : ""}Decrypted in ${attempts.length}/${MAX_GUESSES}`
+      : `Signal lost · Target: ${secret}`;
+
+    const off = finalOffset();
+    debriefCipherEl.innerHTML =
+      `<span>Target: <strong>${secret}</strong></span>` +
+      `<span>Lamp (R+${off}): <strong>${encipher(secret, off)}</strong></span>` +
+      `<span>Cribs: <strong>${cribs.length}/${MAX_CRIBS}</strong></span>`;
+
+    shareEl.textContent = shareCard;
+    dailyBtn.hidden = !practice;
+    updateCountdowns();
+  }
+
+  function loadMode(nextMode, startPractice = false) {
+    mode = nextMode;
+    practice = startPractice;
+    current = "";
+    selectedPlain = null;
+    lastRevealRow = -1;
+    lastRotorTick = false;
+
+    fixedBtn.classList.toggle("active", mode === "fixed");
+    driftBtn.classList.toggle("active", mode === "drift");
+
+    if (practice) {
+      practiceCounter += 1;
+      const cfg = dailyConfig(`practice:${Date.now()}:${practiceCounter}:${mode}`);
+      secret = cfg.secret;
+      baseShift = cfg.baseShift;
+      cribOrder = cfg.cribOrder;
+      attempts = [];
+      cribs = [];
+      gameOver = false;
+      debriefEl.classList.remove("show");
+      showToast(`Practice skirmish started (${mode.toUpperCase()}).`);
+    } else {
+      const cfg = dailyConfig(`${TODAY}:${mode}`);
+      secret = cfg.secret;
+      baseShift = cfg.baseShift;
+      cribOrder = cfg.cribOrder;
+
+      let saved = null;
+      try {
+        saved = JSON.parse(storageGet(storageKey(mode)) || "null");
+      } catch {
+        saved = null;
+      }
+
+      if (saved) {
+        attempts = Array.isArray(saved.attempts) ? saved.attempts : [];
+        cribs = Array.isArray(saved.cribs) ? saved.cribs : [];
+        gameOver = Boolean(saved.gameOver);
+        if (gameOver && saved.shareCard) {
+          showDebrief(Boolean(saved.won), saved.shareCard);
+        } else {
+          debriefEl.classList.remove("show");
+        }
+      } else {
+        attempts = [];
+        cribs = [];
+        gameOver = false;
+        debriefEl.classList.remove("show");
+      }
+    }
+
+    updateKeyGrades();
+    renderTelemetry();
+    renderCipherStrip();
+    renderBoard();
+    renderKeyboard();
+  }
+
+  function shakeCurrentRow() {
+    const row = boardEl.querySelector(`.row-wrap[data-row="${attempts.length}"]`);
+    if (!row) return;
+    row.classList.remove("shake");
+    void row.offsetWidth;
+    row.classList.add("shake");
+  }
+
+  function submitGuess() {
+    if (gameOver) return;
+    const check = isReasonableGuess(current);
+    if (!check.ok) {
+      shakeCurrentRow();
+      showToast(check.msg, true);
+      return;
+    }
+
+    const turn = attempts.length + 1;
+    const offset = rotorOffsetForTurn(baseShift, turn, mode === "drift");
+    const attempt = {
+      guess: current,
+      lamp: encipher(current, offset),
+      grades: scoreWordle(current, secret),
+      rotor_offset: offset
+    };
+
+    attempts.push(attempt);
+    lastRevealRow = attempts.length - 1;
+    const won = current === secret;
+    const lost = !won && attempts.length >= MAX_GUESSES;
+    current = "";
+    gameOver = won || lost;
+    if (mode === "drift" && !gameOver) lastRotorTick = true;
+
+    playTone(won ? "win" : "submit");
+
+    const shareCard = gameOver
+      ? buildShareCard({
+          dayISO: TODAY,
+          puzzleNum: PUZZLE_NUM,
+          mode,
+          attempts,
+          won,
+          cribsUsed: cribs.length,
+          practice
+        })
+      : null;
+
+    saveState(won, lost, shareCard);
+    if (gameOver) {
+      if (!practice) recordDailyResult(mode, won, attempts.length);
+      showDebrief(won, shareCard);
+    }
+
+    updateKeyGrades();
+    renderTelemetry();
+    renderCipherStrip();
+    renderBoard();
+    renderKeyboard();
+  }
+
+  function revealCrib() {
+    if (gameOver || cribs.length >= MAX_CRIBS) return;
+    const nextPos = cribOrder.find((pos) => !cribs.includes(pos));
+    if (nextPos === undefined) return;
+    cribs.push(nextPos);
+    playTone("crib");
+    const off = activeOffset();
+    const cipherChar = shiftLetter(secret[nextPos], off);
+    showToast(`Intercepted pos ${nextPos + 1}: lamp "${cipherChar}" at R+${off}.`);
+
+    // Automatically open Rotor Strip so decoding is immediate
+    stripOpen = true;
+    saveState(false, false, null);
+    renderTelemetry();
+    renderCipherStrip();
+  }
+
+  function handleKey(key) {
+    if (gameOver) return;
+    if (key === "DEL" || key === "BACKSPACE") {
+      if (!current.length) return;
+      current = current.slice(0, -1);
+      playTone("key");
+      renderBoard();
+    } else if (key === "ENTER") {
+      submitGuess();
+    } else if (/^[A-Z]$/.test(key) && current.length < 5) {
+      current += key;
+      playTone("key");
+      renderBoard();
+    }
+  }
+
+  async function copyShareCard() {
+    const text = shareEl.textContent;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+        showToast("Share card copied.");
+        return;
+      }
+      throw new Error("Clipboard API unavailable");
+    } catch {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        const ok = document.execCommand("copy");
+        document.body.removeChild(ta);
+        showToast(ok ? "Share card copied." : "Copy blocked — select text manually.", !ok);
+      } catch {
+        showToast("Copy blocked — select text manually.", true);
+      }
+    }
+  }
+
+  // Modals & Stats
+  function anyModalOpen() {
+    return !helpModal.hidden || !statsModal.hidden;
+  }
+
+  function openModal(modal) {
+    modal.hidden = false;
+    const closeBtn = modal.querySelector("[data-close]");
+    if (closeBtn) closeBtn.focus();
+  }
+
+  function closeModal(modal) {
+    modal.hidden = true;
+  }
+
+  function renderStats(m) {
+    statsMode = m;
+    statTabFixed.classList.toggle("active", m === "fixed");
+    statTabFixed.setAttribute("aria-selected", String(m === "fixed"));
+    statTabDrift.classList.toggle("active", m === "drift");
+    statTabDrift.setAttribute("aria-selected", String(m === "drift"));
+
+    const s = loadStats(m);
+    const winPct = s.played ? Math.round((s.won / s.played) * 100) : 0;
+    statKpisEl.innerHTML = [
+      { v: s.played, l: "Played" },
+      { v: `${winPct}%`, l: "Win %" },
+      { v: s.streak, l: "Streak" },
+      { v: s.maxStreak, l: "Max" }
+    ].map((k) => `<div class="kpi"><div class="kpi-val">${k.v}</div><div class="kpi-label">${k.l}</div></div>`).join("");
+
+    const maxDist = Math.max(1, ...s.dist);
+    distListEl.innerHTML = s.dist.map((count, idx) => {
+      const pct = Math.max(8, Math.round((count / maxDist) * 100));
+      const highlight = !practice && gameOver && mode === m && attempts.length === idx + 1 && attempts[attempts.length - 1]?.guess === secret;
+      return `<div class="dist-row"><span>${idx + 1}</span><div class="dist-bar-wrap"><div class="dist-bar${highlight ? " hi" : ""}" style="width:${pct}%">${count}</div></div></div>`;
+    }).join("");
+  }
+
+  function updateCountdowns() {
+    const now = new Date();
+    const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+    const sec = Math.max(0, Math.floor((next - now) / 1000));
+    const hh = String(Math.floor(sec / 3600)).padStart(2, "0");
+    const mm = String(Math.floor((sec % 3600) / 60)).padStart(2, "0");
+    const ss = String(sec % 60).padStart(2, "0");
+    const formatted = `${hh}:${mm}:${ss}`;
+    statsCountdownEl.textContent = formatted;
+    if (debriefCountdownEl) debriefCountdownEl.textContent = `Next cipher in ${formatted}`;
+  }
+
+  // Event listeners
+  fixedBtn.addEventListener("click", (e) => {
+    e.currentTarget.blur();
+    loadMode("fixed", false);
+  });
+  driftBtn.addEventListener("click", (e) => {
+    e.currentTarget.blur();
+    loadMode("drift", false);
+  });
+  cribBtn.addEventListener("click", (e) => {
+    e.currentTarget.blur();
+    revealCrib();
+  });
+  stripBtn.addEventListener("click", (e) => {
+    e.currentTarget.blur();
+    stripOpen = !stripOpen;
+    playTone("key");
+    renderCipherStrip();
+  });
+  copyBtn.addEventListener("click", (e) => {
+    e.currentTarget.blur();
+    copyShareCard();
+  });
+  practiceBtn.addEventListener("click", (e) => {
+    e.currentTarget.blur();
+    loadMode(mode, true);
+  });
+  dailyBtn.addEventListener("click", (e) => {
+    e.currentTarget.blur();
+    loadMode(mode, false);
+  });
+  soundBtn.addEventListener("click", (e) => {
+    e.currentTarget.blur();
+    soundEnabled = !soundEnabled;
+    storageSet("rotorle:sound", soundEnabled ? "1" : "0");
+    updateSoundUI();
+    if (soundEnabled) playTone("key");
+  });
+  helpBtn.addEventListener("click", (e) => {
+    e.currentTarget.blur();
+    openModal(helpModal);
+  });
+  statsBtn.addEventListener("click", (e) => {
+    e.currentTarget.blur();
+    renderStats(mode);
+    updateCountdowns();
+    openModal(statsModal);
+  });
+  statTabFixed.addEventListener("click", () => renderStats("fixed"));
+  statTabDrift.addEventListener("click", () => renderStats("drift"));
+
+  document.querySelectorAll("[data-close]").forEach((btn) => {
+    btn.addEventListener("click", () => closeModal(document.getElementById(btn.dataset.close)));
+  });
+
+  [helpModal, statsModal].forEach((backdrop) => {
+    backdrop.addEventListener("click", (e) => {
+      if (e.target === backdrop) closeModal(backdrop);
+    });
+  });
+
+  window.addEventListener("keydown", (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === "Escape") {
+      if (!helpModal.hidden) closeModal(helpModal);
+      if (!statsModal.hidden) closeModal(statsModal);
+      return;
+    }
+    if (anyModalOpen()) return;
+    const upper = e.key.toUpperCase();
+    if (upper === "ENTER" || upper === "BACKSPACE" || /^[A-Z]$/.test(upper)) {
+      if (upper === "ENTER") e.preventDefault();
+      handleKey(upper);
+    }
+  });
+
+  updateSoundUI();
+  loadMode("fixed", false);
+  updateCountdowns();
+  setInterval(updateCountdowns, 1000);
+
+  // Show briefing once on first visit
+  if (!storageGet("rotorle:seenHelp")) {
+    storageSet("rotorle:seenHelp", "1");
+    openModal(helpModal);
+  }
+})();

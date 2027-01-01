@@ -4,505 +4,174 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>ROTORLE — WWII Daily Cipher</title>
-  <style>
-    :root {
-      --bg: #141716;
-      --panel: #1d2220;
-      --panel-2: #252b28;
-      --ink: #ece8dc;
-      --muted: #a6a396;
-      --line: #343c38;
-      --green: #2e7d5b;
-      --yellow: #b88b28;
-      --black: #3a403d;
-      --amber: #e2a83b;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      min-height: 100vh;
-      background: radial-gradient(circle at top, #1d2421, var(--bg) 60%);
-      color: var(--ink);
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-    }
-    header {
-      width: 100%;
-      max-width: 540px;
-      padding: 18px 16px 12px;
-      border-bottom: 1px solid var(--line);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-    }
-    .title { font-size: 1.15rem; font-weight: 700; letter-spacing: 0.14em; }
-    .sub { font-size: 0.75rem; color: var(--muted); }
-    .mode-switch {
-      display: inline-flex;
-      background: var(--panel);
-      border: 1px solid var(--line);
-      border-radius: 6px;
-      padding: 2px;
-    }
-    .mode-switch button {
-      border: 0;
-      background: transparent;
-      color: var(--muted);
-      padding: 6px 10px;
-      font: inherit;
-      font-size: 0.75rem;
-      cursor: pointer;
-      border-radius: 4px;
-    }
-    .mode-switch button.active {
-      background: var(--amber);
-      color: #141716;
-      font-weight: 700;
-    }
-    main {
-      width: 100%;
-      max-width: 540px;
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-      flex: 1;
-    }
-    .telemetry {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: var(--panel);
-      border: 1px solid var(--line);
-      border-radius: 6px;
-      padding: 10px 12px;
-      font-size: 0.8rem;
-    }
-    .rotor-pill { color: var(--amber); font-weight: 700; }
-    .toast {
-      min-height: 22px;
-      text-align: center;
-      font-size: 0.82rem;
-      color: var(--amber);
-    }
-    .board { display: flex; flex-direction: column; gap: 8px; }
-    .row-wrap {
-      background: var(--panel);
-      border: 1px solid var(--line);
-      border-radius: 6px;
-      padding: 6px;
-    }
-    .tiles {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 6px;
-    }
-    .tile {
-      height: 48px;
-      border: 1px solid var(--line);
-      border-radius: 4px;
-      display: grid;
-      place-items: center;
-      font-size: 1.25rem;
-      font-weight: 700;
-      background: var(--panel-2);
-    }
-    .tile.G { background: var(--green); border-color: var(--green); }
-    .tile.Y { background: var(--yellow); border-color: var(--yellow); color: #141716; }
-    .tile.B { background: var(--black); border-color: var(--black); color: var(--muted); }
-    .lamp-strip {
-      margin-top: 6px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 0.72rem;
-      color: var(--muted);
-      padding: 0 2px;
-    }
-    .lamp-letters { letter-spacing: 0.28em; color: var(--amber); }
-    .debrief {
-      display: none;
-      background: var(--panel);
-      border: 1px solid var(--amber);
-      border-radius: 6px;
-      padding: 12px;
-      font-size: 0.84rem;
-    }
-    .debrief.show { display: block; }
-    .debrief pre {
-      margin: 8px 0;
-      background: var(--bg);
-      padding: 8px;
-      border-radius: 4px;
-      white-space: pre;
-      font-size: 0.8rem;
-    }
-    .copy-btn {
-      background: var(--amber);
-      color: #141716;
-      border: 0;
-      border-radius: 4px;
-      padding: 6px 10px;
-      font: inherit;
-      font-size: 0.78rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .keyboard {
-      margin-top: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      padding-bottom: 12px;
-    }
-    .kb-row { display: flex; gap: 5px; justify-content: center; }
-    .key {
-      flex: 1;
-      max-width: 48px;
-      height: 46px;
-      border: 1px solid var(--line);
-      border-radius: 4px;
-      background: var(--panel-2);
-      color: var(--ink);
-      font: inherit;
-      font-size: 0.85rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .key.wide { max-width: 68px; font-size: 0.74rem; }
-    .key.G { background: var(--green); border-color: var(--green); }
-    .key.Y { background: var(--yellow); border-color: var(--yellow); color: #141716; }
-    .key.B { background: #222624; color: #6e7370; }
-  </style>
+  <meta
+    name="description"
+    content="WWII-themed daily Wordle variant with an Enigma-style rotor lampboard, Fixed and Drift modes, interactive cipher strip, and intercept cribs."
+  />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23191f1c'/%3E%3Ccircle cx='16' cy='16' r='10' fill='%23e6ac3b'/%3E%3Ctext x='16' y='21' font-family='monospace' font-weight='700' font-size='14' text-anchor='middle' fill='%23151816'%3ER%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600;700&family=Oswald:wght@600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
-  <header>
-    <div>
-      <div class="title">ROTORLE</div>
+  <header class="app-header">
+    <div class="brand">
+      <h1>ROTORLE</h1>
       <div id="date-sub" class="sub">DAILY CIPHER</div>
     </div>
-    <div class="mode-switch" role="group" aria-label="Rotor mode">
-      <button id="btn-fixed" class="active" data-mode="fixed">FIXED</button>
-      <button id="btn-drift" data-mode="drift">DRIFT</button>
+
+    <div class="header-controls">
+      <div class="mode-switch" role="group" aria-label="Rotor mode">
+        <button id="btn-fixed" class="mode-btn active" type="button" data-mode="fixed">FIXED</button>
+        <button id="btn-drift" class="mode-btn" type="button" data-mode="drift">DRIFT</button>
+      </div>
+      <button id="btn-sound" class="icon-btn" type="button" aria-label="Toggle sound" aria-pressed="true" title="Toggle sound">
+        <svg id="icon-sound-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M11 5L6 9H2v6h4l5 4V5z"></path>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+        </svg>
+        <svg id="icon-sound-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+          <path d="M11 5L6 9H2v6h4l5 4V5z"></path>
+          <line x1="23" y1="9" x2="17" y2="15"></line>
+          <line x1="17" y1="9" x2="23" y2="15"></line>
+        </svg>
+      </button>
+      <button id="btn-stats" class="icon-btn" type="button" aria-label="View statistics" title="Statistics">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="18" y1="20" x2="18" y2="10"></line>
+          <line x1="12" y1="20" x2="12" y2="4"></line>
+          <line x1="6" y1="20" x2="6" y2="14"></line>
+        </svg>
+      </button>
+      <button id="btn-help" class="icon-btn" type="button" aria-label="How to play" title="Briefing">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"></circle>
+          <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+          <line x1="12" y1="17" x2="12.01" y2="17"></line>
+        </svg>
+      </button>
     </div>
   </header>
 
-  <main>
-    <div class="telemetry">
-      <span id="mode-desc">Rotor locked for the day</span>
-      <span id="rotor-readout" class="rotor-pill">R+?</span>
-    </div>
+  <main class="app-main">
+    <section class="telemetry" aria-label="Rotor telemetry">
+      <div class="telemetry-top">
+        <div class="mode-info">
+          <span id="mode-desc" class="mode-desc">Rotor locked for the day</span>
+          <span id="practice-badge" class="practice-badge" hidden>Practice skirmish</span>
+        </div>
+        <div class="rotor-cluster" aria-live="polite">
+          <div class="rotor-drums" aria-hidden="true">
+            <span id="drum-1" class="drum">I</span>
+            <span id="drum-2" class="drum">0</span>
+            <span id="drum-3" class="drum active">1</span>
+          </div>
+          <span id="rotor-readout" class="rotor-readout">R+?</span>
+        </div>
+      </div>
 
-    <div id="toast" class="toast" aria-live="polite"></div>
-    <div id="board" class="board"></div>
-
-    <section id="debrief" class="debrief">
-      <div id="debrief-heading"></div>
-      <pre id="share-card"></pre>
-      <button id="copy-btn" class="copy-btn" type="button">Copy Share Card</button>
+      <div class="telemetry-actions">
+        <div class="intercept-group">
+          <span class="intercept-label">Intercept</span>
+          <div id="intercept-slots" class="intercept-slots" aria-label="Enciphered target intercept cribs"></div>
+        </div>
+        <div class="telemetry-btns">
+          <button id="btn-crib" class="chip-btn" type="button" title="Reveal an enciphered letter of the target">Crib (2)</button>
+          <button id="btn-strip" class="chip-btn" type="button" aria-expanded="false" aria-controls="cipher-drawer">Rotor Strip</button>
+        </div>
+      </div>
     </section>
 
-    <div id="keyboard" class="keyboard"></div>
+    <section id="cipher-drawer" class="cipher-drawer" aria-label="Interactive rotor cipher strip" hidden>
+      <div class="cipher-drawer-head">
+        <span>Click any pair to map PLAIN → LAMP</span>
+        <span id="cipher-pair-readout" class="cipher-pair-readout">R+1</span>
+      </div>
+      <div class="cipher-scroll">
+        <div id="cipher-grid" class="cipher-grid"></div>
+      </div>
+    </section>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <div id="board" class="board" aria-label="Guess board"></div>
+
+    <section id="debrief" class="debrief" aria-live="polite">
+      <div class="debrief-top">
+        <div id="debrief-heading" class="debrief-heading"></div>
+        <div id="debrief-countdown" class="debrief-countdown"></div>
+      </div>
+      <div id="debrief-cipher" class="debrief-cipher"></div>
+      <pre id="share-card" class="share-card"></pre>
+      <div class="debrief-actions">
+        <button id="copy-btn" class="primary-btn" type="button">Copy Share Card</button>
+        <button id="btn-practice" class="secondary-btn" type="button">Practice Skirmish</button>
+        <button id="btn-daily" class="secondary-btn" type="button" hidden>Back to Daily</button>
+      </div>
+    </section>
+
+    <div id="keyboard" class="keyboard" aria-label="On-screen keyboard"></div>
   </main>
 
-  <script>
-    const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-    const WORDS = ["RADAR", "MINES", "SIGNS", "FLASH", "COAST", "RADIO", "RECON", "FLEET"];
-    const MAX_GUESSES = 6;
-    const KB_ROWS = [
-      ["Q","W","E","R","T","Y","U","I","O","P"],
-      ["A","S","D","F","G","H","J","K","L"],
-      ["ENTER","Z","X","C","V","B","N","M","DEL"]
-    ];
+  <!-- How to Play Modal -->
+  <div id="modal-help" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="help-title" hidden>
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="help-title">Field Briefing</h2>
+        <button class="icon-btn" type="button" data-close="modal-help" aria-label="Close briefing">✕</button>
+      </div>
+      <div class="modal-body">
+        <p>Crack the 5-letter target word in <strong>6 transmissions</strong>. Tile colors match classic Wordle feedback:</p>
+        <div class="example-row">
+          <span class="mini-tile G">R</span>
+          <span><strong>Green</strong> — correct letter in the correct position.</span>
+        </div>
+        <div class="example-row">
+          <span class="mini-tile Y">A</span>
+          <span><strong>Amber</strong> — letter is in the word, wrong position.</span>
+        </div>
+        <div class="example-row">
+          <span class="mini-tile B">Z</span>
+          <span><strong>Slate</strong> — letter is not in the target word.</span>
+        </div>
+        <div class="example-row">
+          <span class="mini-tile bulb-ex">T</span>
+          <span><strong>Lampboard</strong> — each guess lights up enciphered by the active rotor offset <strong>R+N</strong>. No letter ever maps to itself.</span>
+        </div>
+        <p><strong>FIXED vs. DRIFT:</strong> In <strong>FIXED</strong> mode, the rotor stays locked all day. In <strong>DRIFT</strong> mode, the rotor advances <strong>+1</strong> after every valid guess.</p>
+        <p><strong>Intercept Crib:</strong> Stuck? Press <strong>Crib</strong> to intercept up to 2 enciphered target letters (shown at the current rotor shift). Open the <strong>Rotor Strip</strong> to decode them back to plaintext. Pure solves with 0 cribs earn a clean debrief stamp.</p>
+      </div>
+    </div>
+  </div>
 
-    function localDateISO() {
-      const now = new Date();
-      const y = now.getFullYear();
-      const m = String(now.getMonth() + 1).padStart(2, "0");
-      const d = String(now.getDate()).padStart(2, "0");
-      return `${y}-${m}-${d}`;
-    }
+  <!-- Stats Modal -->
+  <div id="modal-stats" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="stats-title" hidden>
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="stats-title">Service Record</h2>
+        <button class="icon-btn" type="button" data-close="modal-stats" aria-label="Close statistics">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="stat-tabs" role="tablist" aria-label="Mode statistics">
+          <button id="stat-tab-fixed" class="mode-btn active" type="button" role="tab" aria-selected="true">FIXED</button>
+          <button id="stat-tab-drift" class="mode-btn" type="button" role="tab" aria-selected="false">DRIFT</button>
+        </div>
+        <div id="stat-kpis" class="stat-kpis"></div>
+        <div id="dist-list" class="dist-list"></div>
+        <div class="stats-footer">
+          <span>Next daily cipher</span>
+          <strong id="stats-countdown">--:--:--</strong>
+        </div>
+      </div>
+    </div>
+  </div>
 
-    // Deterministic 32-bit hash + Mulberry32 PRNG for daily seeds.
-    function xmur3(str) {
-      let h = 1779033703 ^ str.length;
-      for (let i = 0; i < str.length; i++) {
-        h = Math.imul(h ^ str.charCodeAt(i), 3432918353);
-        h = (h << 13) | (h >>> 19);
-      }
-      return function () {
-        h = Math.imul(h ^ (h >>> 16), 2246822507);
-        h = Math.imul(h ^ (h >>> 13), 3266489909);
-        return (h ^= h >>> 16) >>> 0;
-      };
-    }
-
-    function mulberry32(seed) {
-      return function () {
-        let t = (seed += 0x6d2b79f5);
-        t = Math.imul(t ^ (t >>> 15), t | 1);
-        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-      };
-    }
-
-    function dailyConfig(mode, dayISO) {
-      const seed = xmur3(`${dayISO}:${mode}`)();
-      const rand = mulberry32(seed);
-      const secret = WORDS[Math.floor(rand() * WORDS.length)];
-      const baseShift = Math.floor(rand() * 3) + 1; // 1..3
-      return { secret, baseShift };
-    }
-
-    function shiftLetter(ch, offset) {
-      const idx = (ALPHABET.indexOf(ch) + offset) % 26;
-      return ALPHABET[(idx + 26) % 26];
-    }
-
-    function encipher(word, offset) {
-      return [...word].map(ch => shiftLetter(ch, offset)).join("");
-    }
-
-    function scoreWordle(guess, secret) {
-      const result = ["B", "B", "B", "B", "B"];
-      const remaining = {};
-
-      for (let i = 0; i < 5; i++) {
-        if (guess[i] === secret[i]) {
-          result[i] = "G";
-        } else {
-          remaining[secret[i]] = (remaining[secret[i]] || 0) + 1;
-        }
-      }
-      for (let i = 0; i < 5; i++) {
-        if (result[i] === "B" && (remaining[guess[i]] || 0) > 0) {
-          result[i] = "Y";
-          remaining[guess[i]] -= 1;
-        }
-      }
-      return result;
-    }
-
-    function rotorOffsetForTurn(baseShift, turn, drift) {
-      if (!drift) return baseShift % 26;
-      return (baseShift + turn - 1) % 26;
-    }
-
-    function buildShareCard(dayISO, mode, attempts, won) {
-      const status = won ? `${attempts.length}/${MAX_GUESSES}` : `X/${MAX_GUESSES}`;
-      const tag = mode === "drift" ? "DRIFT" : "FIXED";
-      const emojiMap = { G: "🟩", Y: "🟨", B: "⬛" };
-      const rows = attempts.map(a => a.grades.map(g => emojiMap[g]).join(""));
-      return [`ROTORLE ${dayISO} · ${tag} · ${status}`, ...rows].join("\n");
-    }
-
-    const TODAY = localDateISO();
-    document.getElementById("date-sub").textContent = `${TODAY} · DAILY CIPHER`;
-
-    let mode = "fixed";
-    let secret = "RADAR";
-    let baseShift = 1;
-    let attempts = [];
-    let current = "";
-    let gameOver = false;
-    let keyGrades = {};
-
-    const boardEl = document.getElementById("board");
-    const toastEl = document.getElementById("toast");
-    const kbEl = document.getElementById("keyboard");
-    const debriefEl = document.getElementById("debrief");
-    const shareEl = document.getElementById("share-card");
-    const rotorEl = document.getElementById("rotor-readout");
-    const modeDescEl = document.getElementById("mode-desc");
-
-    function storageKey(m) { return `rotorle:${TODAY}:${m}`; }
-
-    function showToast(msg) {
-      toastEl.textContent = msg;
-      clearTimeout(showToast._t);
-      showToast._t = setTimeout(() => { toastEl.textContent = ""; }, 2200);
-    }
-
-    function currentOffset() {
-      const turn = attempts.length + 1;
-      return rotorOffsetForTurn(baseShift, turn, mode === "drift");
-    }
-
-    function renderTelemetry() {
-      modeDescEl.textContent = mode === "drift"
-        ? "Rotor advances +1 per valid guess"
-        : "Rotor locked for the day";
-      rotorEl.textContent = gameOver ? "LOCKED" : `R+${currentOffset()}`;
-    }
-
-    function renderBoard() {
-      boardEl.innerHTML = "";
-      for (let r = 0; r < MAX_GUESSES; r++) {
-        const wrap = document.createElement("div");
-        wrap.className = "row-wrap";
-        const tiles = document.createElement("div");
-        tiles.className = "tiles";
-
-        const att = attempts[r];
-        for (let c = 0; c < 5; c++) {
-          const tile = document.createElement("div");
-          tile.className = "tile";
-          if (att) {
-            tile.textContent = att.guess[c];
-            tile.classList.add(att.grades[c]);
-          } else if (r === attempts.length && !gameOver) {
-            tile.textContent = current[c] || "";
-          }
-          tiles.appendChild(tile);
-        }
-        wrap.appendChild(tiles);
-
-        const strip = document.createElement("div");
-        strip.className = "lamp-strip";
-        if (att) {
-          strip.innerHTML = `<span>LAMP: <span class="lamp-letters">${att.lamp}</span></span><span>R+${att.rotor_offset}</span>`;
-        } else {
-          strip.innerHTML = `<span>LAMP: -----</span><span>${r === attempts.length && !gameOver ? "R+" + currentOffset() : ""}</span>`;
-        }
-        wrap.appendChild(strip);
-        boardEl.appendChild(wrap);
-      }
-    }
-
-    function updateKeyGrades() {
-      const rank = { B: 1, Y: 2, G: 3 };
-      keyGrades = {};
-      for (const att of attempts) {
-        for (let i = 0; i < 5; i++) {
-          const ch = att.guess[i];
-          const g = att.grades[i];
-          if ((rank[g] || 0) > (rank[keyGrades[ch]] || 0)) keyGrades[ch] = g;
-        }
-      }
-    }
-
-    function renderKeyboard() {
-      kbEl.innerHTML = "";
-      for (const row of KB_ROWS) {
-        const rowEl = document.createElement("div");
-        rowEl.className = "kb-row";
-        for (const k of row) {
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = "key" + (k.length > 1 ? " wide" : "");
-          btn.textContent = k;
-          if (keyGrades[k]) btn.classList.add(keyGrades[k]);
-          btn.addEventListener("click", () => handleKey(k));
-          rowEl.appendChild(btn);
-        }
-        kbEl.appendChild(rowEl);
-      }
-    }
-
-    function saveState(won, lost, shareCard) {
-      localStorage.setItem(storageKey(mode), JSON.stringify({
-        attempts, gameOver, won, lost, shareCard
-      }));
-    }
-
-    function showDebrief(won, shareCard) {
-      debriefEl.classList.add("show");
-      document.getElementById("debrief-heading").textContent = won
-        ? `Decrypted in ${attempts.length}/${MAX_GUESSES}.`
-        : `Signal lost. Target was ${secret}.`;
-      shareEl.textContent = shareCard;
-    }
-
-    function loadMode(nextMode) {
-      mode = nextMode;
-      current = "";
-      document.getElementById("btn-fixed").classList.toggle("active", mode === "fixed");
-      document.getElementById("btn-drift").classList.toggle("active", mode === "drift");
-
-      const cfg = dailyConfig(mode, TODAY);
-      secret = cfg.secret;
-      baseShift = cfg.baseShift;
-
-      const saved = JSON.parse(localStorage.getItem(storageKey(mode)) || "null");
-      if (saved) {
-        attempts = saved.attempts || [];
-        gameOver = Boolean(saved.gameOver);
-        if (gameOver && saved.shareCard) {
-          showDebrief(Boolean(saved.won), saved.shareCard);
-        } else {
-          debriefEl.classList.remove("show");
-        }
-      } else {
-        attempts = [];
-        gameOver = false;
-        debriefEl.classList.remove("show");
-      }
-
-      updateKeyGrades();
-      renderTelemetry();
-      renderBoard();
-      renderKeyboard();
-    }
-
-    function submitGuess() {
-      if (gameOver) return;
-      if (!/^[A-Z]{5}$/.test(current)) {
-        showToast("Enter a 5-letter word. (Not counted.)");
-        return;
-      }
-      const turn = attempts.length + 1;
-      const offset = rotorOffsetForTurn(baseShift, turn, mode === "drift");
-      const attempt = {
-        guess: current,
-        lamp: encipher(current, offset),
-        grades: scoreWordle(current, secret),
-        rotor_offset: offset
-      };
-
-      attempts.push(attempt);
-      const won = current === secret;
-      const lost = !won && attempts.length >= MAX_GUESSES;
-      current = "";
-      gameOver = won || lost;
-
-      const shareCard = gameOver ? buildShareCard(TODAY, mode, attempts, won) : null;
-      saveState(won, lost, shareCard);
-      if (gameOver) showDebrief(won, shareCard);
-
-      updateKeyGrades();
-      renderTelemetry();
-      renderBoard();
-      renderKeyboard();
-    }
-
-    function handleKey(key) {
-      if (gameOver) return;
-      if (key === "DEL" || key === "BACKSPACE") {
-        current = current.slice(0, -1);
-        renderBoard();
-      } else if (key === "ENTER") {
-        submitGuess();
-      } else if (/^[A-Z]$/.test(key) && current.length < 5) {
-        current += key;
-        renderBoard();
-      }
-    }
-
-    document.getElementById("btn-fixed").addEventListener("click", () => loadMode("fixed"));
-    document.getElementById("btn-drift").addEventListener("click", () => loadMode("drift"));
-    document.getElementById("copy-btn").addEventListener("click", async () => {
-      await navigator.clipboard.writeText(shareEl.textContent);
-      showToast("Share card copied.");
-    });
-    window.addEventListener("keydown", (e) => {
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
-      handleKey(e.key.toUpperCase());
-    });
-
-    loadMode("fixed");
-  </script>
+  <script src="./words.js"></script>
+  <script src="./app.js"></script>
 </body>
 </html>
