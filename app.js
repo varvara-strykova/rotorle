@@ -8,14 +8,13 @@
   const MAX_GUESSES = 6;
   const MAX_HINTS = 2;
   const MAX_ROTOR = 25;
-  const EPOCH_DATE = new Date(2026, 0, 1); // Puzzle #1 baseline
+  const EPOCH_DATE = new Date(2026, 0, 1);
   const KB_ROWS = [
     ["Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P"],
     ["A", "S", "D", "F", "G", "H", "J", "K", "L"],
     ["ENTER", "Z", "X", "C", "V", "B", "N", "M", "DEL"]
   ];
 
-  // Safe storage helpers
   function storageGet(key) {
     try {
       return window.localStorage.getItem(key);
@@ -46,7 +45,6 @@
     return Math.max(1, diff + 1);
   }
 
-  // Deterministic 32-bit hash + Mulberry32 PRNG
   function xmur3(str) {
     let h = 1779033703 ^ str.length;
     for (let i = 0; i < str.length; i++) {
@@ -135,7 +133,6 @@
     return [`${prefix} (${dayISO}) · ${tag} · ${status} · ${rotorTag} · ${hintTag}`, ...rows].join("\n");
   }
 
-  // Lightweight Web Audio mechanical sound engine
   let audioCtx = null;
   let soundEnabled = storageGet("rotorle:sound") !== "0";
 
@@ -194,7 +191,6 @@
     }
   }
 
-  // Stats persistence (unlimited play — no 24h lock)
   function defaultStats() {
     return { played: 0, won: 0, streak: 0, maxStreak: 0, dist: [0, 0, 0, 0, 0, 0] };
   }
@@ -229,7 +225,6 @@
     storageSet(`rotorle:stats:${m}`, JSON.stringify(s));
   }
 
-  // DOM refs
   const TODAY = localDateISO();
   const PUZZLE_NUM = puzzleNumberFor(TODAY);
 
@@ -282,13 +277,12 @@
     }).join("");
   }
 
-  // State
   let mode = "fixed";
   let roundCounter = 0;
   let secret = "RADAR";
   let baseShift = 1;
   let hintOrder = [0, 1, 2, 3, 4];
-  let hints = []; // { pos, plain, lamp, turn }
+  let hints = [];
   let attempts = [];
   let current = "";
   let rotorGuess = 1;
@@ -481,7 +475,7 @@
         turn: `HINT ${idx + 1}`,
         plainForHighlight: h.plain,
         status: `${h.plain} → ${h.lamp}`,
-        meta: `${h.plain} → ${h.lamp}`
+        meta: `<strong>${h.plain} → ${h.lamp}</strong>`
       });
     });
 
@@ -868,7 +862,6 @@
     }
   }
 
-  // Modals & Stats
   function anyModalOpen() {
     return Boolean((helpModal && !helpModal.hidden) || (statsModal && !statsModal.hidden));
   }
@@ -923,7 +916,6 @@
     if (debriefCountdownEl) debriefCountdownEl.textContent = "Unlimited rounds active";
   }
 
-  // Event listeners
   if (rotorGuessEl) {
     rotorGuessEl.addEventListener("change", (e) => {
       rotorGuess = Number(e.target.value) || 1;
