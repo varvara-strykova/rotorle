@@ -288,7 +288,7 @@
   let secret = "RADAR";
   let baseShift = 1;
   let hintOrder = [0, 1, 2, 3, 4];
-  let hints = []; // { pos, plain, lamp, offset }
+  let hints = []; // { pos, plain, lamp, turn }
   let attempts = [];
   let current = "";
   let rotorGuess = 1;
@@ -390,7 +390,7 @@
         slot.className = "intercept-slot lit";
         slot.textContent = codedWord[i];
         slot.title = hintEntry
-          ? `Hint slot ${i + 1}: ${hintEntry.plain} → ${hintEntry.lamp} (R+${hintEntry.offset})`
+          ? `${hintEntry.plain} → ${hintEntry.lamp}`
           : `Coded target letter ${codedWord[i]}`;
         interceptEl.appendChild(slot);
       }
@@ -406,7 +406,7 @@
       const lastHint = hints[hints.length - 1];
       const lastAtt = attempts[attempts.length - 1];
       if (lastHint && (!lastAtt || lastHint.turn >= attempts.length)) {
-        rotorFeedbackEl.textContent = `Hint: ${lastHint.plain} corresponds to ${lastHint.lamp} at R+${lastHint.offset} (slot ${lastHint.pos + 1}).`;
+        rotorFeedbackEl.textContent = `Hint: ${lastHint.plain} → ${lastHint.lamp}.`;
       } else if (!lastAtt) {
         rotorFeedbackEl.textContent = "Decode the intercept word (any 5 letters) and guess the rotor offset.";
       } else if (lastAtt.rotor_delta === 0) {
@@ -421,7 +421,7 @@
   function gradeLabel(g) {
     if (g === "G") return "Correct position";
     if (g === "Y") return "Correct letter, wrong position";
-    if (g === "H") return "Rotor hint";
+    if (g === "H") return "Letter hint";
     return "Not in word";
   }
 
@@ -477,12 +477,11 @@
         type: "H",
         letter: h.plain,
         lamp: h.lamp,
-        rotor: h.offset,
         pos: h.pos + 1,
         turn: `HINT ${idx + 1}`,
         plainForHighlight: h.plain,
         status: `${h.plain} → ${h.lamp}`,
-        meta: `Slot <strong>${h.pos + 1}</strong> · Rotor R+<strong>${h.offset}</strong>`
+        meta: `Slot <strong>${h.pos + 1}</strong> · <strong>${h.plain} → ${h.lamp}</strong>`
       });
     });
 
@@ -498,12 +497,11 @@
           type: grade,
           letter: ch,
           lamp,
-          rotor: att.rotor_guess,
           pos: c + 1,
           turn: `T${rIdx + 1}`,
           plainForHighlight: ch,
           status: gradeLabel(grade),
-          meta: `Guess R+<strong>${att.rotor_guess} → ${lamp}</strong> · Pos <strong>${c + 1}</strong>`
+          meta: `Lamp <strong>${ch} → ${lamp}</strong> · Pos <strong>${c + 1}</strong>`
         });
       }
     });
@@ -544,7 +542,7 @@
       btn.className = `plug ${p.type === "H" ? "C" : p.type}` + (isSelected ? " selected" : "");
       btn.setAttribute(
         "aria-label",
-        `${p.letter} corresponds to ${p.lamp} at R+${p.rotor}, ${p.status}, position ${p.pos}`
+        `${p.letter} to ${p.lamp}, ${p.status}, position ${p.pos}`
       );
       btn.innerHTML =
         `<span class="plug-socket" aria-hidden="true">` +
@@ -813,12 +811,11 @@
       pos: nextPos,
       plain,
       lamp,
-      offset,
       turn: attempts.length
     });
 
     playTone("hint");
-    showToast(`Hint: ${plain} corresponds to ${lamp} at R+${offset} (slot ${nextPos + 1}).`);
+    showToast(`${plain} → ${lamp}`);
 
     renderTelemetry();
     renderCipherStrip();
