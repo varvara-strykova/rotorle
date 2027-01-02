@@ -226,10 +226,6 @@
   const dateSubEl = document.getElementById("date-sub");
   const modeDescEl = document.getElementById("mode-desc");
   const practiceBadgeEl = document.getElementById("practice-badge");
-  const drum1El = document.getElementById("drum-1");
-  const drum2El = document.getElementById("drum-2");
-  const drum3El = document.getElementById("drum-3");
-  const rotorEl = document.getElementById("rotor-readout");
   const rotorGuessEl = document.getElementById("rotor-guess");
   const rotorFeedbackEl = document.getElementById("rotor-feedback");
   const interceptEl = document.getElementById("intercept-slots");
@@ -282,7 +278,7 @@
   let secret = "RADAR";
   let baseShift = 1;
   let hintOrder = [0, 1, 2, 3, 4];
-  let hints = []; // { pos, encoded, lamp, turn }
+  let hints = []; // { pos, encoded, decoded, turn }
   let attempts = [];
   let current = "";
   let rotorGuess = null;
@@ -293,7 +289,6 @@
   let plugFilter = "hits";
   let statsMode = "fixed";
   let lastRevealRow = -1;
-  let lastRotorTick = false;
 
   function updateHeaderSub() {
     if (dateSubEl) {
@@ -344,19 +339,6 @@
     const codedWord = encipher(secret, offset);
     const lastAtt = attempts[attempts.length - 1];
 
-    if (drum1El) drum1El.textContent = mode === "drift" ? "II" : "I";
-    if (drum2El) drum2El.textContent = "?";
-    if (drum3El) {
-      drum3El.textContent = gameOver ? String(offset).padStart(2, "0").slice(-1) : "?";
-      if (lastRotorTick) {
-        drum3El.classList.remove("tick");
-        void drum3El.offsetWidth;
-        drum3El.classList.add("tick");
-        lastRotorTick = false;
-      }
-    }
-
-    if (rotorEl) rotorEl.textContent = gameOver ? `R+${offset}` : "R+?";
     if (rotorGuessEl) {
       rotorGuessEl.value = rotorGuess === null ? "" : String(rotorGuess);
       rotorGuessEl.disabled = gameOver;
@@ -374,7 +356,7 @@
         slot.className = "intercept-slot lit";
         slot.textContent = codedWord[i];
         slot.title = hintEntry
-          ? `${hintEntry.encoded} → ${hintEntry.lamp}`
+          ? `${hintEntry.encoded} → ${hintEntry.decoded}`
           : `Coded target letter ${codedWord[i]}`;
         interceptEl.appendChild(slot);
       }
@@ -389,7 +371,7 @@
     if (rotorFeedbackEl) {
       const lastHint = hints[hints.length - 1];
       if (lastHint && (!lastAtt || lastHint.turn >= attempts.length)) {
-        rotorFeedbackEl.textContent = `Hint: ${lastHint.encoded} → ${lastHint.lamp}`;
+        rotorFeedbackEl.textContent = `Hint: ${lastHint.encoded} → ${lastHint.decoded}`;
       } else if (!lastAtt) {
         rotorFeedbackEl.textContent = "Submit a 5-letter probe to light the cipher bulbs — match both word & rotor to win.";
       } else if (lastAtt.guess === secret && !rotorMatched) {
@@ -440,11 +422,11 @@
       plugs.push({
         type: "H",
         letter: h.encoded,
-        lamp: h.lamp,
+        lamp: h.decoded,
         pos: h.pos + 1,
         turn: `HINT ${idx + 1}`,
-        plainForHighlight: h.encoded,
-        status: `${h.encoded} ↔ ${h.lamp}`,
+        plainForHighlight: h.decoded,
+        status: `${h.encoded} → ${h.decoded}`,
         meta: `Intercept Slot <strong>${h.pos + 1}</strong>`
       });
     });
@@ -694,7 +676,6 @@
     current = "";
     selectedPlain = null;
     lastRevealRow = -1;
-    lastRotorTick = false;
 
     if (fixedBtn) fixedBtn.classList.toggle("active", mode === "fixed");
     if (driftBtn) driftBtn.classList.toggle("active", mode === "drift");
@@ -766,7 +747,6 @@
     const lost = !won && attempts.length >= MAX_GUESSES;
     current = "";
     gameOver = won || lost;
-    if (mode === "drift" && !gameOver) lastRotorTick = true;
 
     playTone(won ? "win" : "submit");
 
@@ -811,16 +791,16 @@
     const offset = activeOffset();
     const codedWord = encipher(secret, offset);
     const encoded = codedWord[nextPos];
-    const lamp = shiftLetter(encoded, offset);
+    const decoded = secret[nextPos];
     hints.push({
       pos: nextPos,
       encoded,
-      lamp,
+      decoded,
       turn: attempts.length
     });
 
     playTone("hint");
-    showToast(`${encoded} → ${lamp}`);
+    showToast(`${encoded} → ${decoded}`);
 
     renderTelemetry();
     renderPlugboard();

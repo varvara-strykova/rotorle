@@ -492,48 +492,8 @@ button, summary { touch-action: manipulation; -webkit-tap-highlight-color: trans
 .telemetry-btns {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 6px;
-}
-
-.rotor-cluster {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.rotor-drums {
-  display: inline-flex;
-  gap: 2px;
-  background: #182017;
-  border: 1px solid #4f5c4a;
-  border-radius: 3px;
-  padding: 2px 4px;
-}
-
-.drum {
-  font-size: 0.64rem;
-  font-weight: 700;
-  color: #9ea695;
-  width: 13px;
-  text-align: center;
-}
-.drum.active { color: var(--amber-hi); }
-.drum.tick { animation: drumTick 280ms cubic-bezier(0.22, 1, 0.36, 1); }
-@keyframes drumTick {
-  0% { transform: translateY(-4px); opacity: 0.3; }
-  100% { transform: translateY(0); opacity: 1; }
-}
-
-.rotor-readout {
-  font-size: 0.68rem;
-  font-weight: 700;
-  color: var(--amber-hi);
-  background: #182017;
-  border: 1px solid #4f5c4a;
-  border-radius: 3px;
-  padding: 2px 6px;
-  min-width: 44px;
-  text-align: center;
 }
 
 .chip-btn {

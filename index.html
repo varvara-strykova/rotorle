@@ -15,7 +15,7 @@
     href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Oswald:wght@600;700&family=Special+Elite&family=Stardos+Stencil:wght@700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="./styles.css?v=9" />
+  <link rel="stylesheet" href="./styles.css?v=10" />
 </head>
 <body>
   <div class="dossier-sheet">
@@ -160,23 +160,15 @@
               </div>
 
               <div class="rotor-station">
+                <div class="telemetry-btns">
+                  <button id="btn-crib" class="chip-btn" type="button" title="Reveal what the next intercepted letter represents">Hint (2)</button>
+                </div>
                 <label class="rotor-guess-wrap" for="rotor-guess">
                   <span class="rotor-station-label">ROTOR DIAL</span>
                   <span class="rotor-dial-housing">
                     <select id="rotor-guess" class="rotor-select" aria-label="Guess rotor offset"></select>
                   </span>
                 </label>
-                <div class="telemetry-btns">
-                  <div class="rotor-cluster" aria-live="polite" title="Active machine rotor drums">
-                    <div class="rotor-drums" aria-hidden="true">
-                      <span id="drum-1" class="drum">I</span>
-                      <span id="drum-2" class="drum">?</span>
-                      <span id="drum-3" class="drum active">?</span>
-                    </div>
-                    <span id="rotor-readout" class="rotor-readout">R+?</span>
-                  </div>
-                  <button id="btn-crib" class="chip-btn" type="button" title="Reveal a rotated letter hint">Hint (2)</button>
-                </div>
               </div>
             </div>
 
@@ -275,7 +267,7 @@
       </details>
       <details>
         <summary>How do Hints work?</summary>
-        <p>You have up to <strong>2 Hints</strong> per round. Each hint reveals how an intercepted letter shifts under the active rotor (for example, <strong>G → H</strong>) and logs it in <strong>Plugboard Hints</strong> so you can deduce the shift without giving away the word directly.</p>
+        <p>You have up to <strong>2 Hints</strong> per round. They reveal what the 1st and 2nd letters of the intercepted word represent in plaintext (for example, <strong>B → A</strong> at <strong>R+1</strong>) and log each pair in <strong>Plugboard Hints</strong>.</p>
       </details>
       <details>
         <summary>What is the Plugboard Hints panel?</summary>
@@ -346,7 +338,7 @@
     </div>
   </div>
 
-  <script src="./words.js?v=7"></script>
-  <script src="./app.js?v=7"></script>
+  <script src="./words.js?v=8"></script>
+  <script src="./app.js?v=8"></script>
 </body>
 </html>
