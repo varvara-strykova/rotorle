@@ -15,7 +15,7 @@
     href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Oswald:wght@600;700&family=Special+Elite&family=Stardos+Stencil:wght@700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="./styles.css?v=7" />
+  <link rel="stylesheet" href="./styles.css?v=8" />
 </head>
 <body>
   <div class="dossier-sheet">
@@ -23,67 +23,82 @@
       <header class="app-header">
         <div class="brand-cluster">
           <div class="brand">
-            <div class="mascot-seal">
-              <img
-                src="./pigeon-mascot.png?v=2"
-                alt="Carrier pigeon courier mascot"
-                class="mascot-img"
-                width="46"
-                height="46"
-              />
-            </div>
             <div class="brand-text">
               <h1 class="logo-heading">
                 <span class="sr-only">ROTORLE</span>
                 <svg
                   class="logo-wordmark"
-                  viewBox="0 0 184 34"
+                  viewBox="0 0 194 44"
                   aria-hidden="true"
                   focusable="false"
                 >
-                  <!-- R (x=0..20.5) -->
-                  <rect x="0" y="0" width="5.6" height="34" />
-                  <path
-                    fill-rule="evenodd"
-                    d="M7.6 0 H11.4 C16.7 0 20.2 3.5 20.2 9.2 C20.2 13.5 18.1 16.6 14.5 17.9 L20.6 34 H14.6 L9.3 18.6 H7.6 V13.2 H11.1 C13.4 13.2 14.6 11.7 14.6 9.2 C14.6 6.7 13.4 5.4 11.1 5.4 H7.6 Z"
-                  />
+                  <defs>
+                    <radialGradient id="pigeonSealBg" cx="38%" cy="32%" r="68%">
+                      <stop offset="0%" stop-color="#fffdf6" />
+                      <stop offset="68%" stop-color="#f2e8cd" />
+                      <stop offset="100%" stop-color="#dfd0ab" />
+                    </radialGradient>
+                    <clipPath id="pigeonSealClip">
+                      <circle cx="46" cy="22" r="14.9" />
+                    </clipPath>
+                  </defs>
 
-                  <!-- O (x=26.5..47.5, center=37) -->
-                  <path
-                    d="M36.05 0.05 C30.4 0.55 26.5 4.7 26.5 11.0 V23.0 C26.5 29.3 30.4 33.45 36.05 33.95 V28.35 C33.6 27.9 32.1 25.9 32.1 22.8 V11.2 C32.1 8.1 33.6 6.1 36.05 5.65 Z"
-                  />
-                  <path
-                    d="M37.95 0.05 V5.65 C40.4 6.1 41.9 8.1 41.9 11.2 V22.8 C41.9 25.9 40.4 27.9 37.95 28.35 V33.95 C43.6 33.45 47.5 29.3 47.5 23.0 V11.0 C47.5 4.7 43.6 0.55 37.95 0.05 Z"
-                  />
+                  <!-- R (x=0..20.6, y=5..39) -->
+                  <g transform="translate(0, 5)">
+                    <rect x="0" y="0" width="5.6" height="34" />
+                    <path
+                      fill-rule="evenodd"
+                      d="M7.6 0 H11.4 C16.7 0 20.2 3.5 20.2 9.2 C20.2 13.5 18.1 16.6 14.5 17.9 L20.6 34 H14.6 L9.3 18.6 H7.6 V13.2 H11.1 C13.4 13.2 14.6 11.7 14.6 9.2 C14.6 6.7 13.4 5.4 11.1 5.4 H7.6 Z"
+                    />
+                  </g>
 
-                  <!-- T (x=53.5..72.5) -->
-                  <rect x="53.5" y="0" width="19" height="5.5" />
-                  <rect x="60.2" y="7.4" width="5.6" height="26.6" />
+                  <!-- First O: Pigeon in Stencil Circle (cx=46, cy=22, R_out=20.5, R_in=15.3) -->
+                  <g class="logo-pigeon-o">
+                    <circle cx="46" cy="22" r="15.3" fill="url(#pigeonSealBg)" />
+                    <image
+                      href="./pigeon-mascot.png?v=2"
+                      x="31.3"
+                      y="7.6"
+                      width="29.4"
+                      height="29.4"
+                      preserveAspectRatio="xMidYMid meet"
+                      clip-path="url(#pigeonSealClip)"
+                    />
+                    <path d="M44.85 1.53 A20.5 20.5 0 0 0 44.85 42.47 L44.85 37.26 A15.3 15.3 0 0 1 44.85 6.74 Z" />
+                    <path d="M47.15 1.53 L47.15 6.74 A15.3 15.3 0 0 1 47.15 37.26 L47.15 42.47 A20.5 20.5 0 0 0 47.15 1.53 Z" />
+                  </g>
 
-                  <!-- O (x=78.5..99.5, center=89) -->
-                  <path
-                    d="M88.05 0.05 C82.4 0.55 78.5 4.7 78.5 11.0 V23.0 C78.5 29.3 82.4 33.45 88.05 33.95 V28.35 C85.6 27.9 84.1 25.9 84.1 22.8 V11.2 C84.1 8.1 85.6 6.1 88.05 5.65 Z"
-                  />
-                  <path
-                    d="M89.95 0.05 V5.65 C92.4 6.1 93.9 8.1 93.9 11.2 V22.8 C93.9 25.9 92.4 27.9 89.95 28.35 V33.95 C95.6 33.45 99.5 29.3 99.5 23.0 V11.0 C99.5 4.7 95.6 0.55 89.95 0.05 Z"
-                  />
+                  <!-- T O R L E shifted into optical alignment after Pigeon-O -->
+                  <g transform="translate(17.5, 5)">
+                    <!-- T -->
+                    <rect x="53.5" y="0" width="19" height="5.5" />
+                    <rect x="60.2" y="7.4" width="5.6" height="26.6" />
 
-                  <!-- R (x=106..126.5) -->
-                  <rect x="106" y="0" width="5.6" height="34" />
-                  <path
-                    fill-rule="evenodd"
-                    d="M113.6 0 H117.4 C122.7 0 126.2 3.5 126.2 9.2 C126.2 13.5 124.1 16.6 120.5 17.9 L126.6 34 H120.6 L115.3 18.6 H113.6 V13.2 H117.1 C119.4 13.2 120.6 11.7 120.6 9.2 C120.6 6.7 119.4 5.4 117.1 5.4 H113.6 Z"
-                  />
+                    <!-- Second O -->
+                    <path
+                      d="M88.05 0.05 C82.4 0.55 78.5 4.7 78.5 11.0 V23.0 C78.5 29.3 82.4 33.45 88.05 33.95 V28.35 C85.6 27.9 84.1 25.9 84.1 22.8 V11.2 C84.1 8.1 85.6 6.1 88.05 5.65 Z"
+                    />
+                    <path
+                      d="M89.95 0.05 V5.65 C92.4 6.1 93.9 8.1 93.9 11.2 V22.8 C93.9 25.9 92.4 27.9 89.95 28.35 V33.95 C95.6 33.45 99.5 29.3 99.5 23.0 V11.0 C99.5 4.7 95.6 0.55 89.95 0.05 Z"
+                    />
 
-                  <!-- L (x=133..150.5) -->
-                  <rect x="133" y="0" width="5.6" height="34" />
-                  <rect x="140.5" y="28.5" width="10.2" height="5.5" />
+                    <!-- R -->
+                    <rect x="106" y="0" width="5.6" height="34" />
+                    <path
+                      fill-rule="evenodd"
+                      d="M113.6 0 H117.4 C122.7 0 126.2 3.5 126.2 9.2 C126.2 13.5 124.1 16.6 120.5 17.9 L126.6 34 H120.6 L115.3 18.6 H113.6 V13.2 H117.1 C119.4 13.2 120.6 11.7 120.6 9.2 C120.6 6.7 119.4 5.4 117.1 5.4 H113.6 Z"
+                    />
 
-                  <!-- E (x=157..175.5) -->
-                  <rect x="157" y="0" width="5.6" height="34" />
-                  <rect x="164.5" y="0" width="11" height="5.5" />
-                  <rect x="164.5" y="14.2" width="9.2" height="5.4" />
-                  <rect x="164.5" y="28.5" width="11" height="5.5" />
+                    <!-- L -->
+                    <rect x="133" y="0" width="5.6" height="34" />
+                    <rect x="140.5" y="28.5" width="10.2" height="5.5" />
+
+                    <!-- E -->
+                    <rect x="157" y="0" width="5.6" height="34" />
+                    <rect x="164.5" y="0" width="11" height="5.5" />
+                    <rect x="164.5" y="14.2" width="9.2" height="5.4" />
+                    <rect x="164.5" y="28.5" width="11" height="5.5" />
+                  </g>
                 </svg>
               </h1>
               <div id="date-sub" class="sub">#1 · ROUND 1 · UNLIMITED</div>
