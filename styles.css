@@ -147,8 +147,9 @@ button, summary { touch-action: manipulation; -webkit-tap-highlight-color: trans
 }
 
 .logo-wordmark {
-  height: 46px;
+  height: 69px;
   width: auto;
+  max-width: 100%;
   display: block;
   fill: var(--olive-panel);
   overflow: visible;
@@ -1435,7 +1436,7 @@ button, summary { touch-action: manipulation; -webkit-tap-highlight-color: trans
   body { padding: 8px 6px 16px; }
   .dossier-sheet { padding: 6px; }
   .app-header { padding: 8px 10px; gap: 8px; }
-  .logo-wordmark { height: 35px; }
+  .logo-wordmark { height: 52.5px; }
   .sub { font-size: 0.54rem; }
   .classified-tag { display: none; }
   .page-info.dossier { padding: 8px 10px; }
