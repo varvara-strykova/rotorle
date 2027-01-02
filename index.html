@@ -8,178 +8,278 @@
     name="description"
     content="WWII-themed cipher word puzzle: crack the 5-letter target word and its hidden rotor shift (R+1 to R+25) using Wordle tiles, glowing cipher lightbulbs, Fixed & Drift modes, and plugboard hints."
   />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23191f1c'/%3E%3Ccircle cx='16' cy='16' r='10' fill='%23e6ac3b'/%3E%3Ctext x='16' y='21' font-family='monospace' font-weight='700' font-size='14' text-anchor='middle' fill='%23151816'%3ER%3C/text%3E%3C/svg%3E" />
+  <link rel="icon" type="image/png" href="./pigeon-mascot.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600;700&family=Oswald:wght@600;700&family=Special+Elite&display=swap"
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Oswald:wght@600;700&family=Special+Elite&family=Stardos+Stencil:wght@700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="./styles.css?v=5" />
+  <link rel="stylesheet" href="./styles.css?v=7" />
 </head>
 <body>
-  <header class="app-header">
-    <div class="brand">
-      <h1>ROTORLE</h1>
-      <div id="date-sub" class="sub">DAILY CIPHER</div>
-    </div>
-
-    <div class="header-controls">
-      <div class="mode-switch" role="group" aria-label="Rotor mode">
-        <button id="btn-fixed" class="mode-btn active" type="button" data-mode="fixed">FIXED</button>
-        <button id="btn-drift" class="mode-btn" type="button" data-mode="drift">DRIFT</button>
-      </div>
-      <button id="btn-sound" class="icon-btn" type="button" aria-label="Toggle sound" aria-pressed="true" title="Toggle sound">
-        <svg id="icon-sound-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M11 5L6 9H2v6h4l5 4V5z"></path>
-          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
-        </svg>
-        <svg id="icon-sound-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
-          <path d="M11 5L6 9H2v6h4l5 4V5z"></path>
-          <line x1="23" y1="9" x2="17" y2="15"></line>
-          <line x1="17" y1="9" x2="23" y2="15"></line>
-        </svg>
-      </button>
-      <button id="btn-stats" class="icon-btn" type="button" aria-label="View statistics" title="Statistics">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <line x1="18" y1="20" x2="18" y2="10"></line>
-          <line x1="12" y1="20" x2="12" y2="4"></line>
-          <line x1="6" y1="20" x2="6" y2="14"></line>
-        </svg>
-      </button>
-      <button id="btn-help" class="icon-btn" type="button" aria-label="How to play" title="Briefing">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="12" cy="12" r="10"></circle>
-          <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
-          <line x1="12" y1="17" x2="12.01" y2="17"></line>
-        </svg>
-      </button>
-    </div>
-  </header>
-
-  <section class="page-info intro dossier" aria-labelledby="intro-title">
-    <details id="intro-details" open>
-      <summary><h2 id="intro-title">Crack the intercepted cipher</h2></summary>
-      <p><strong>ROTORLE</strong> is a WWII cipher-breaking word puzzle. An enemy five-letter word has been intercepted in code at the top of your console, scrambled by a hidden rotor shift (<strong>R+1</strong> to <strong>R+25</strong>). You have <strong>6 transmissions</strong> to decode the target word <strong>and</strong> guess the exact rotor offset—matching the word alone won't win. Submit any 5-letter probe to score your plaintext letters (green, amber, slate) and ignite the <strong>amber bulbs</strong> below each letter with its corresponding cipher letter, then compare them against the <strong>Intercept</strong> to deduce the shift. Play steady in <strong>Fixed</strong> mode, or challenge yourself in <strong>Drift</strong>, where the rotor advances <strong>+1</strong> after every guess.</p>
-    </details>
-  </section>
-  <script>
-    if (window.matchMedia("(max-width: 600px)").matches) document.getElementById("intro-details").open = false;
-  </script>
-
-  <main class="app-workspace">
-    <div class="play-col">
-      <section class="telemetry" aria-label="Rotor telemetry">
-        <div class="telemetry-top">
-          <div class="mode-info">
-            <span id="mode-desc" class="mode-desc">Rotor locked for the day</span>
-            <span id="practice-badge" class="practice-badge" hidden>Practice skirmish</span>
-          </div>
-          <div class="rotor-cluster" aria-live="polite">
-            <div class="rotor-drums" aria-hidden="true">
-              <span id="drum-1" class="drum">I</span>
-              <span id="drum-2" class="drum">?</span>
-              <span id="drum-3" class="drum active">?</span>
+  <div class="dossier-sheet">
+    <div class="dossier-frame">
+      <header class="app-header">
+        <div class="brand-cluster">
+          <div class="brand">
+            <div class="mascot-seal">
+              <img
+                src="./pigeon-mascot.png?v=2"
+                alt="Carrier pigeon courier mascot"
+                class="mascot-img"
+                width="46"
+                height="46"
+              />
             </div>
-            <span id="rotor-readout" class="rotor-readout">R+?</span>
+            <div class="brand-text">
+              <h1 class="logo-heading">
+                <span class="sr-only">ROTORLE</span>
+                <svg
+                  class="logo-wordmark"
+                  viewBox="0 0 184 34"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <!-- R (x=0..20.5) -->
+                  <rect x="0" y="0" width="5.6" height="34" />
+                  <path
+                    fill-rule="evenodd"
+                    d="M7.6 0 H11.4 C16.7 0 20.2 3.5 20.2 9.2 C20.2 13.5 18.1 16.6 14.5 17.9 L20.6 34 H14.6 L9.3 18.6 H7.6 V13.2 H11.1 C13.4 13.2 14.6 11.7 14.6 9.2 C14.6 6.7 13.4 5.4 11.1 5.4 H7.6 Z"
+                  />
+
+                  <!-- O (x=26.5..47.5, center=37) -->
+                  <path
+                    d="M36.05 0.05 C30.4 0.55 26.5 4.7 26.5 11.0 V23.0 C26.5 29.3 30.4 33.45 36.05 33.95 V28.35 C33.6 27.9 32.1 25.9 32.1 22.8 V11.2 C32.1 8.1 33.6 6.1 36.05 5.65 Z"
+                  />
+                  <path
+                    d="M37.95 0.05 V5.65 C40.4 6.1 41.9 8.1 41.9 11.2 V22.8 C41.9 25.9 40.4 27.9 37.95 28.35 V33.95 C43.6 33.45 47.5 29.3 47.5 23.0 V11.0 C47.5 4.7 43.6 0.55 37.95 0.05 Z"
+                  />
+
+                  <!-- T (x=53.5..72.5) -->
+                  <rect x="53.5" y="0" width="19" height="5.5" />
+                  <rect x="60.2" y="7.4" width="5.6" height="26.6" />
+
+                  <!-- O (x=78.5..99.5, center=89) -->
+                  <path
+                    d="M88.05 0.05 C82.4 0.55 78.5 4.7 78.5 11.0 V23.0 C78.5 29.3 82.4 33.45 88.05 33.95 V28.35 C85.6 27.9 84.1 25.9 84.1 22.8 V11.2 C84.1 8.1 85.6 6.1 88.05 5.65 Z"
+                  />
+                  <path
+                    d="M89.95 0.05 V5.65 C92.4 6.1 93.9 8.1 93.9 11.2 V22.8 C93.9 25.9 92.4 27.9 89.95 28.35 V33.95 C95.6 33.45 99.5 29.3 99.5 23.0 V11.0 C99.5 4.7 95.6 0.55 89.95 0.05 Z"
+                  />
+
+                  <!-- R (x=106..126.5) -->
+                  <rect x="106" y="0" width="5.6" height="34" />
+                  <path
+                    fill-rule="evenodd"
+                    d="M113.6 0 H117.4 C122.7 0 126.2 3.5 126.2 9.2 C126.2 13.5 124.1 16.6 120.5 17.9 L126.6 34 H120.6 L115.3 18.6 H113.6 V13.2 H117.1 C119.4 13.2 120.6 11.7 120.6 9.2 C120.6 6.7 119.4 5.4 117.1 5.4 H113.6 Z"
+                  />
+
+                  <!-- L (x=133..150.5) -->
+                  <rect x="133" y="0" width="5.6" height="34" />
+                  <rect x="140.5" y="28.5" width="10.2" height="5.5" />
+
+                  <!-- E (x=157..175.5) -->
+                  <rect x="157" y="0" width="5.6" height="34" />
+                  <rect x="164.5" y="0" width="11" height="5.5" />
+                  <rect x="164.5" y="14.2" width="9.2" height="5.4" />
+                  <rect x="164.5" y="28.5" width="11" height="5.5" />
+                </svg>
+              </h1>
+              <div id="date-sub" class="sub">#1 · ROUND 1 · UNLIMITED</div>
+            </div>
+          </div>
+
+          <div class="mode-switch" role="group" aria-label="Rotor mode">
+            <button id="btn-fixed" class="mode-btn active" type="button" data-mode="fixed">FIXED</button>
+            <button id="btn-drift" class="mode-btn" type="button" data-mode="drift">DRIFT</button>
           </div>
         </div>
 
-        <div class="telemetry-actions">
-          <div class="intercept-group">
-            <span class="intercept-label">Intercept</span>
-            <div id="intercept-slots" class="intercept-slots" aria-label="Enciphered target word"></div>
-          </div>
-          <div class="telemetry-btns">
-            <label class="rotor-guess-wrap" for="rotor-guess">
-              <span>Rotor</span>
-              <select id="rotor-guess" class="rotor-select" aria-label="Guess rotor offset"></select>
-            </label>
-            <button id="btn-crib" class="chip-btn" type="button" title="Reveal a rotated letter hint">Hint (2)</button>
-          </div>
+        <div class="header-controls">
+          <button id="btn-stats" class="nav-link-btn" type="button" aria-label="View statistics" title="Mission Archives">
+            ARCHIVES
+          </button>
+          <span class="nav-sep" aria-hidden="true">|</span>
+          <button id="btn-help" class="nav-link-btn" type="button" aria-label="How to play" title="Field Briefing">
+            BRIEFING
+          </button>
+          <button id="btn-sound" class="icon-btn" type="button" aria-label="Toggle sound" aria-pressed="true" title="Toggle sound">
+            <svg id="icon-sound-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M11 5L6 9H2v6h4l5 4V5z"></path>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+            </svg>
+            <svg id="icon-sound-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+              <path d="M11 5L6 9H2v6h4l5 4V5z"></path>
+              <line x1="23" y1="9" x2="17" y2="15"></line>
+              <line x1="17" y1="9" x2="23" y2="15"></line>
+            </svg>
+          </button>
+          <span class="classified-tag" aria-hidden="true">DEPT. OF SIGNALS // CLASSIFIED</span>
         </div>
-        <div id="rotor-feedback" class="rotor-feedback" aria-live="polite"></div>
+      </header>
+
+      <section class="page-info intro dossier" aria-labelledby="intro-title">
+        <details id="intro-details" open>
+          <summary><h2 id="intro-title">Crack the intercepted cipher</h2></summary>
+          <p><strong>ROTORLE</strong> is a WWII cipher-breaking word puzzle. An enemy five-letter word has been intercepted in code on your radio strip, scrambled by a hidden rotor shift (<strong>R+1</strong> to <strong>R+25</strong>). You have <strong>6 transmissions</strong> to decode the target word <strong>and</strong> guess the exact rotor offset—matching the word alone won't win. Submit any 5-letter probe to score your plaintext letters (olive green, amber, tan) and ignite the <strong>amber bulbs</strong> below each letter with its corresponding cipher letter, then compare them against the <strong>Intercept</strong> to deduce the shift. Play steady in <strong>Fixed</strong> mode, or challenge yourself in <strong>Drift</strong>, where the rotor advances <strong>+1</strong> after every guess.</p>
+        </details>
       </section>
+      <script>
+        if (window.matchMedia("(max-width: 600px)").matches) document.getElementById("intro-details").open = false;
+      </script>
 
-      <div id="toast" class="toast" role="status" aria-live="polite"></div>
+      <main class="app-workspace">
+        <div class="play-col">
+          <section class="telemetry" aria-label="Rotor telemetry">
+            <span class="rivet tl" aria-hidden="true"></span>
+            <span class="rivet tr" aria-hidden="true"></span>
+            <span class="rivet bl" aria-hidden="true"></span>
+            <span class="rivet br" aria-hidden="true"></span>
 
-      <div id="board" class="board" aria-label="Guess board"></div>
+            <div class="telemetry-main">
+              <div class="intercept-group">
+                <div class="intercept-bracket"><span>INTERCEPT</span></div>
+                <div id="intercept-slots" class="intercept-slots" aria-label="Enciphered target word"></div>
+              </div>
 
-      <section id="debrief" class="debrief" aria-live="polite">
-        <div class="debrief-top">
-          <div id="debrief-heading" class="debrief-heading"></div>
-          <div id="debrief-countdown" class="debrief-countdown"></div>
+              <div class="rotor-station">
+                <label class="rotor-guess-wrap" for="rotor-guess">
+                  <span class="rotor-station-label">ROTOR DIAL</span>
+                  <span class="rotor-dial-housing">
+                    <select id="rotor-guess" class="rotor-select" aria-label="Guess rotor offset"></select>
+                  </span>
+                </label>
+                <div class="telemetry-btns">
+                  <div class="rotor-cluster" aria-live="polite" title="Active machine rotor drums">
+                    <div class="rotor-drums" aria-hidden="true">
+                      <span id="drum-1" class="drum">I</span>
+                      <span id="drum-2" class="drum">?</span>
+                      <span id="drum-3" class="drum active">?</span>
+                    </div>
+                    <span id="rotor-readout" class="rotor-readout">R+?</span>
+                  </div>
+                  <button id="btn-crib" class="chip-btn" type="button" title="Reveal a rotated letter hint">Hint (2)</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="telemetry-foot">
+              <span id="mode-desc" class="mode-desc">Rotor locked for this round</span>
+              <span id="practice-badge" class="practice-badge" hidden>Unlimited play</span>
+              <div id="rotor-feedback" class="rotor-feedback" aria-live="polite"></div>
+            </div>
+          </section>
+
+          <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+          <div id="board" class="board" aria-label="Guess board"></div>
+
+          <section id="debrief" class="debrief" aria-live="polite">
+            <div class="debrief-top">
+              <div class="debrief-title-wrap">
+                <span id="debrief-stamp" class="rubber-stamp">MESSAGE DECRYPTED</span>
+                <div id="debrief-heading" class="debrief-heading"></div>
+              </div>
+              <div id="debrief-countdown" class="debrief-countdown"></div>
+            </div>
+            <div id="debrief-cipher" class="debrief-cipher"></div>
+            <pre id="share-card" class="share-card"></pre>
+            <div class="debrief-actions">
+              <button id="copy-btn" class="primary-btn" type="button">Copy Share Card</button>
+              <button id="btn-practice" class="secondary-btn" type="button">Play Another</button>
+              <button id="btn-daily" class="secondary-btn" type="button" hidden>Back to Daily</button>
+            </div>
+          </section>
+
+          <div id="keyboard" class="keyboard" aria-label="On-screen keyboard"></div>
         </div>
-        <div id="debrief-cipher" class="debrief-cipher"></div>
-        <pre id="share-card" class="share-card"></pre>
-        <div class="debrief-actions">
-          <button id="copy-btn" class="primary-btn" type="button">Copy Share Card</button>
-          <button id="btn-practice" class="secondary-btn" type="button">Practice Skirmish</button>
-          <button id="btn-daily" class="secondary-btn" type="button" hidden>Back to Daily</button>
-        </div>
-      </section>
 
-      <div id="keyboard" class="keyboard" aria-label="On-screen keyboard"></div>
+        <aside class="intel-col" aria-label="Plugboard hints and mission ledger">
+          <section id="plugboard-panel" class="intel-card plug-card" aria-label="Plugboard hints">
+            <div class="intel-card-head">
+              <h2>Plugboard Hints</h2>
+              <div class="plug-filter" role="group" aria-label="Filter plugboard hints">
+                <button id="plug-filter-hits" class="filter-btn active" type="button" aria-pressed="true">Hits (0)</button>
+                <button id="plug-filter-all" class="filter-btn" type="button" aria-pressed="false">All (0)</button>
+              </div>
+            </div>
+            <div id="plug-list" class="plug-list" aria-live="polite"></div>
+          </section>
+
+          <section class="intel-card ledger-card" aria-label="Transmission telemetry">
+            <div class="ledger-row">
+              <span>ATTEMPTS:</span>
+              <strong id="ledger-attempts">0/6</strong>
+            </div>
+            <div class="ledger-row">
+              <span>DECRYPT RATE:</span>
+              <strong id="ledger-winrate">—</strong>
+            </div>
+            <div class="ledger-row">
+              <span>ROTOR DIAL:</span>
+              <strong id="ledger-rotor">R+?</strong>
+            </div>
+          </section>
+
+          <div class="stamp-pad" aria-hidden="true">
+            <div id="side-stamp" class="rubber-stamp side-stamp pending">AWAITING DECRYPTION</div>
+          </div>
+        </aside>
+      </main>
     </div>
-
-    <aside class="intel-col" aria-label="Plugboard hints">
-      <section id="plugboard-panel" class="intel-card plug-card" aria-label="Plugboard hints">
-        <div class="intel-card-head">
-          <h2>Plugboard Hints</h2>
-          <div class="plug-filter" role="group" aria-label="Filter plugboard hints">
-            <button id="plug-filter-hits" class="filter-btn active" type="button" aria-pressed="true">Hits (0)</button>
-            <button id="plug-filter-all" class="filter-btn" type="button" aria-pressed="false">All (0)</button>
-          </div>
-        </div>
-        <div id="plug-list" class="plug-list" aria-live="polite"></div>
-      </section>
-    </aside>
-  </main>
+  </div>
 
   <section class="page-info faq" aria-labelledby="faq-title">
-    <h2 id="faq-title">FAQs</h2>
-    <details>
-      <summary>What is the goal of ROTORLE?</summary>
-      <p>Decode the 5-letter target word <strong>and</strong> guess the exact active rotor offset (<strong>R+1</strong> to <strong>R+25</strong>) within 6 transmissions. Both must match on the same turn to win—cracking the word without the right rotor keeps the round going (or counts as a loss on your 6th guess).</p>
-    </details>
-    <details>
-      <summary>How do the tiles and lightbulbs work together?</summary>
-      <p>The colored tiles score your plaintext guess against the target word (<strong>Green</strong> = right letter and spot, <strong>Amber</strong> = right letter elsewhere, <strong>Slate</strong> = absent). Once you submit a guess, the glowing <strong>amber bulbs</strong> below each letter ignite with that letter's corresponding letter in the active cipher.</p>
-    </details>
-    <details>
-      <summary>How do I figure out the rotor offset?</summary>
-      <p>Compare any guessed letter with the cipher letter lit in the bulb below it—the alphabetical shift (1–25, wrapping A–Z; no letter ever maps to itself) is the active rotor. You can also match lit bulbs against the <strong>Intercept</strong> at the top, and every submitted rotor guess returns <strong>↑</strong> (higher), <strong>↓</strong> (lower), or <strong>✓</strong> (exact).</p>
-    </details>
-    <details>
-      <summary>What is the Intercept at the top?</summary>
-      <p>The 5 glowing <strong>Intercept</strong> slots display the secret target word encrypted by the active rotor. In <strong>Fixed</strong> mode the Intercept stays the same all round; in <strong>Drift</strong> mode it shifts every turn as the rotor advances.</p>
-    </details>
-    <details>
-      <summary>Do guesses have to be dictionary words?</summary>
-      <p>No. Any 5 letters (A–Z) are accepted so you can transmit diagnostic probes to test letters and read their cipher bulbs.</p>
-    </details>
-    <details>
-      <summary>What is the difference between Fixed and Drift?</summary>
-      <p><strong>Fixed</strong> keeps the rotor locked for the entire round. <strong>Drift</strong> advances the rotor by <strong>+1</strong> after every valid guess (wrapping from <strong>R+25</strong> to <strong>R+1</strong>), so your winning transmission must match that turn's drifted rotor.</p>
-    </details>
-    <details>
-      <summary>How do Hints work?</summary>
-      <p>You have up to <strong>2 Hints</strong> per round. Each hint reveals how an intercepted letter shifts under the active rotor (for example, <strong>G → H</strong>) and logs it in <strong>Plugboard Hints</strong> so you can deduce the shift without giving away the word directly.</p>
-    </details>
-    <details>
-      <summary>What is the Plugboard Hints panel?</summary>
-      <p>A live, clickable log of your clues showing each letter's cipher mapping (<strong>X → Y</strong>) and board position. Filter between <strong>Hits</strong> (matches and hints) and <strong>All</strong> (including misses), or click any plug to highlight that letter on the board.</p>
-    </details>
-    <details>
-      <summary>Is ROTORLE limited to one puzzle per day?</summary>
-      <p>No—unlimited rounds are unlocked. Click <strong>Play Another</strong> after a round or switch between <strong>Fixed</strong> and <strong>Drift</strong> anytime for a fresh cipher.</p>
-    </details>
-    <details>
-      <summary>How are stats and share cards handled?</summary>
-      <p>Stats are tracked separately for <strong>Fixed</strong> and <strong>Drift</strong> and saved locally in your browser. Click <strong>Copy Share Card</strong> after a round to copy your mode, score, rotor match status, hint count, and emoji grid without spoiling the answer.</p>
-    </details>
+    <div class="faq-inner">
+      <h2 id="faq-title">Field Manual &amp; FAQs</h2>
+      <details>
+        <summary>What is the goal of ROTORLE?</summary>
+        <p>Decode the 5-letter target word <strong>and</strong> guess the exact active rotor offset (<strong>R+1</strong> to <strong>R+25</strong>) within 6 transmissions. Both must match on the same turn to win—cracking the word without the right rotor keeps the round going (or counts as a loss on your 6th guess).</p>
+      </details>
+      <details>
+        <summary>How do the tiles and lightbulbs work together?</summary>
+        <p>The colored tiles score your plaintext guess against the target word (<strong>Olive Green</strong> = right letter and spot, <strong>Amber</strong> = right letter elsewhere, <strong>Tan</strong> = absent). Once you submit a guess, the glowing <strong>amber bulbs</strong> below each letter ignite with that letter's corresponding letter in the active cipher.</p>
+      </details>
+      <details>
+        <summary>How do I figure out the rotor offset?</summary>
+        <p>Compare any guessed letter with the cipher letter lit in the bulb below it—the alphabetical shift (1–25, wrapping A–Z; no letter ever maps to itself) is the active rotor. You can also match lit bulbs against the <strong>Intercept</strong> at the top, and every submitted rotor guess returns <strong>↑</strong> (higher), <strong>↓</strong> (lower), or <strong>✓</strong> (exact).</p>
+      </details>
+      <details>
+        <summary>What is the Intercept at the top?</summary>
+        <p>The 5 glowing <strong>Intercept</strong> bulbs display the secret target word encrypted by the active rotor. In <strong>Fixed</strong> mode the Intercept stays the same all round; in <strong>Drift</strong> mode it shifts every turn as the rotor advances.</p>
+      </details>
+      <details>
+        <summary>Do guesses have to be dictionary words?</summary>
+        <p>No. Any 5 letters (A–Z) are accepted so you can transmit diagnostic probes to test letters and read their cipher bulbs.</p>
+      </details>
+      <details>
+        <summary>What is the difference between Fixed and Drift?</summary>
+        <p><strong>Fixed</strong> keeps the rotor locked for the entire round. <strong>Drift</strong> advances the rotor by <strong>+1</strong> after every valid guess (wrapping from <strong>R+25</strong> to <strong>R+1</strong>), so your winning transmission must match that turn's drifted rotor.</p>
+      </details>
+      <details>
+        <summary>How do Hints work?</summary>
+        <p>You have up to <strong>2 Hints</strong> per round. Each hint reveals how an intercepted letter shifts under the active rotor (for example, <strong>G → H</strong>) and logs it in <strong>Plugboard Hints</strong> so you can deduce the shift without giving away the word directly.</p>
+      </details>
+      <details>
+        <summary>What is the Plugboard Hints panel?</summary>
+        <p>A live, clickable log of your clues showing each letter's cipher mapping (<strong>X ↔ Y</strong>) and board position. Filter between <strong>Hits</strong> (matches and hints) and <strong>All</strong> (including misses), or click any plug to highlight that letter on the board.</p>
+      </details>
+      <details>
+        <summary>Is ROTORLE limited to one puzzle per day?</summary>
+        <p>No—unlimited rounds are unlocked. Click <strong>Play Another</strong> after a round or switch between <strong>Fixed</strong> and <strong>Drift</strong> anytime for a fresh cipher.</p>
+      </details>
+      <details>
+        <summary>How are stats and share cards handled?</summary>
+        <p>Stats are tracked separately for <strong>Fixed</strong> and <strong>Drift</strong> and saved locally in your browser. Click <strong>Copy Share Card</strong> after a round to copy your mode, score, rotor match status, hint count, and emoji grid without spoiling the answer.</p>
+      </details>
+    </div>
   </section>
+
+  <footer class="desk-footer">
+    <span id="footer-status">STATUS: SIGNAL INTERCEPTED // SECRET LEVEL: MOST SECRET // DEPT. OF SIGNALS · ROTORLE</span>
+  </footer>
 
   <div id="modal-help" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="help-title" hidden>
     <div class="modal">
@@ -191,7 +291,7 @@
         <p>Crack the 5-letter target word <strong>and</strong> guess the exact rotor offset (<strong>R+1</strong> to <strong>R+25</strong>) in <strong>6 transmissions</strong> to win. Matching the word alone is not enough—any 5-letter A–Z probe is allowed.</p>
         <div class="example-row">
           <span class="mini-tile G">R</span>
-          <span><strong>Green</strong> — correct letter, correct position.</span>
+          <span><strong>Olive Green</strong> — correct letter, correct position.</span>
         </div>
         <div class="example-row">
           <span class="mini-tile Y">A</span>
@@ -199,7 +299,7 @@
         </div>
         <div class="example-row">
           <span class="mini-tile B">Z</span>
-          <span><strong>Slate</strong> — letter is not in the target word.</span>
+          <span><strong>Tan</strong> — letter is not in the target word.</span>
         </div>
         <div class="example-row">
           <span class="mini-tile bulb-ex">T</span>
@@ -213,7 +313,7 @@
   <div id="modal-stats" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="stats-title" hidden>
     <div class="modal">
       <div class="modal-head">
-        <h2 id="stats-title">Service Record</h2>
+        <h2 id="stats-title">Mission Archives</h2>
         <button class="icon-btn" type="button" data-close="modal-stats" aria-label="Close statistics">✕</button>
       </div>
       <div class="modal-body">
@@ -224,14 +324,14 @@
         <div id="stat-kpis" class="stat-kpis"></div>
         <div id="dist-list" class="dist-list"></div>
         <div class="stats-footer">
-          <span>Play mode</span>
+          <span>Dispatch status</span>
           <strong id="stats-countdown">UNLIMITED</strong>
         </div>
       </div>
     </div>
   </div>
 
-  <script src="./words.js?v=5"></script>
-  <script src="./app.js?v=5"></script>
+  <script src="./words.js?v=7"></script>
+  <script src="./app.js?v=7"></script>
 </body>
 </html>

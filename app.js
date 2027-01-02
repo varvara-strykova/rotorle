@@ -241,6 +241,7 @@
   const boardEl = document.getElementById("board");
   const kbEl = document.getElementById("keyboard");
   const debriefEl = document.getElementById("debrief");
+  const debriefStampEl = document.getElementById("debrief-stamp");
   const debriefHeadingEl = document.getElementById("debrief-heading");
   const debriefCountdownEl = document.getElementById("debrief-countdown");
   const debriefCipherEl = document.getElementById("debrief-cipher");
@@ -262,6 +263,11 @@
   const statKpisEl = document.getElementById("stat-kpis");
   const distListEl = document.getElementById("dist-list");
   const statsCountdownEl = document.getElementById("stats-countdown");
+  const ledgerAttemptsEl = document.getElementById("ledger-attempts");
+  const ledgerWinrateEl = document.getElementById("ledger-winrate");
+  const ledgerRotorEl = document.getElementById("ledger-rotor");
+  const sideStampEl = document.getElementById("side-stamp");
+  const footerStatusEl = document.getElementById("footer-status");
 
   if (rotorGuessEl) {
     const options = [`<option value="">R+?</option>`];
@@ -406,6 +412,17 @@
         rotorFeedbackEl.textContent = `Rotor R+${lastAtt.rotor_guess} is off — try ${dir}.`;
       }
     }
+
+    const s = loadStats(mode);
+    if (ledgerAttemptsEl) ledgerAttemptsEl.textContent = `${attempts.length}/${MAX_GUESSES}`;
+    if (ledgerWinrateEl) ledgerWinrateEl.textContent = s.played ? `${Math.round((s.won / s.played) * 100)}%` : "—";
+    if (ledgerRotorEl) {
+      ledgerRotorEl.textContent = gameOver
+        ? `R+${offset} (${rotorMatched ? "MATCHED" : "MISSED"})`
+        : rotorGuess === null
+          ? "R+?"
+          : `R+${rotorGuess}`;
+    }
   }
 
   function gradeLabel(g) {
@@ -427,8 +444,8 @@
         pos: h.pos + 1,
         turn: `HINT ${idx + 1}`,
         plainForHighlight: h.encoded,
-        status: `${h.encoded} → ${h.lamp}`,
-        meta: `Slot <strong>${h.pos + 1}</strong>`
+        status: `${h.encoded} ↔ ${h.lamp}`,
+        meta: `Intercept Slot <strong>${h.pos + 1}</strong>`
       });
     });
 
@@ -448,7 +465,7 @@
           turn: `T${rIdx + 1}`,
           plainForHighlight: ch,
           status: gradeLabel(grade),
-          meta: `Cipher <strong>${ch} → ${lamp}</strong> · Pos <strong>${c + 1}</strong>`
+          meta: `Cipher <strong>${ch} ↔ ${lamp}</strong> · Pos <strong>${c + 1}</strong>`
         });
       }
     });
@@ -639,12 +656,25 @@
     const off = finalOffset();
     const lastAtt = attempts[attempts.length - 1];
     const wordOnly = !won && lastAtt?.guess === secret;
+    const stampText = won ? "MESSAGE DECRYPTED" : wordOnly ? "ROTOR MISSED" : "SIGNAL LOST";
+
+    if (debriefStampEl) debriefStampEl.textContent = stampText;
+    if (sideStampEl) {
+      sideStampEl.textContent = stampText;
+      sideStampEl.classList.remove("pending", "stamped");
+      void sideStampEl.offsetWidth;
+      sideStampEl.classList.add("stamped");
+    }
+    if (footerStatusEl) {
+      footerStatusEl.textContent = won
+        ? "STATUS: SIGNAL RECOVERED // SECRET LEVEL: MOST SECRET // DEPT. OF SIGNALS · ROTORLE"
+        : "STATUS: TRANSMISSION LOST // SECRET LEVEL: MOST SECRET // DEPT. OF SIGNALS · ROTORLE";
+    }
+
     if (debriefHeadingEl) {
       debriefHeadingEl.textContent = won
-        ? `Decrypted in ${attempts.length}/${MAX_GUESSES}`
-        : wordOnly
-          ? `Rotor missed · Target: ${secret} (R+${off})`
-          : `Signal lost · Target: ${secret} (R+${off})`;
+        ? `Solved in ${attempts.length}/${MAX_GUESSES}`
+        : `Target: ${secret} (R+${off})`;
     }
     if (debriefCipherEl) {
       debriefCipherEl.innerHTML =
@@ -679,6 +709,14 @@
     rotorMatched = false;
     gameOver = false;
     if (debriefEl) debriefEl.classList.remove("show");
+    if (sideStampEl) {
+      sideStampEl.textContent = "AWAITING DECRYPTION";
+      sideStampEl.classList.remove("stamped");
+      sideStampEl.classList.add("pending");
+    }
+    if (footerStatusEl) {
+      footerStatusEl.textContent = "STATUS: SIGNAL INTERCEPTED // SECRET LEVEL: MOST SECRET // DEPT. OF SIGNALS · ROTORLE";
+    }
 
     updateHeaderSub();
     if (announce) showToast(`New ${mode.toUpperCase()} cipher ready (Round ${roundCounter}).`);
